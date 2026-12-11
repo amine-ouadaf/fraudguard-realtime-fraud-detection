@@ -156,7 +156,6 @@ services:
     volumes:
       - ./big-data:/opt/fraudguard/big-data
       - ./data:/data:ro
-      - spark-ivy:/opt/spark/.ivy2
 
   spark-worker:
     <<: *spark
@@ -240,6 +239,5 @@ services:
 volumes:
   namenode-data:
   datanode-data:
-  spark-ivy:
   mongo-data:
   mysql-data:

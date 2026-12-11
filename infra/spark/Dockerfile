@@ -10,9 +10,23 @@ RUN pip3 install --no-cache-dir \
         pyarrow==17.0.0 \
         pymongo==4.10.1
 
-# Cache Ivy (connecteurs Kafka et MongoDB téléchargés au premier spark-submit) et dossiers de travail.
-RUN mkdir -p /opt/spark/.ivy2 /opt/spark/work /opt/fraudguard \
- && chown -R spark:spark /opt/spark/.ivy2 /opt/spark/work /opt/fraudguard
+# Connecteurs Kafka et MongoDB intégrés à l'image avec des versions exactes : les jobs ne
+# téléchargent rien au lancement (démo possible sans Internet). Les autres dépendances
+# (lz4, snappy, slf4j, hadoop-client...) sont déjà fournies par Spark.
+ARG MAVEN=https://repo1.maven.org/maven2
+ADD --chmod=644 ${MAVEN}/org/apache/spark/spark-sql-kafka-0-10_2.12/3.5.3/spark-sql-kafka-0-10_2.12-3.5.3.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/apache/spark/spark-token-provider-kafka-0-10_2.12/3.5.3/spark-token-provider-kafka-0-10_2.12-3.5.3.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/apache/kafka/kafka-clients/3.4.1/kafka-clients-3.4.1.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/mongodb/spark/mongo-spark-connector_2.12/10.4.0/mongo-spark-connector_2.12-10.4.0.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/mongodb/mongodb-driver-sync/5.1.4/mongodb-driver-sync-5.1.4.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/mongodb/mongodb-driver-core/5.1.4/mongodb-driver-core-5.1.4.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/mongodb/bson/5.1.4/bson-5.1.4.jar /opt/spark/jars/
+ADD --chmod=644 ${MAVEN}/org/mongodb/bson-record-codec/5.1.4/bson-record-codec-5.1.4.jar /opt/spark/jars/
+
+# Dossiers de travail
+RUN mkdir -p /opt/spark/work /opt/fraudguard \
+ && chown -R spark:spark /opt/spark/work /opt/fraudguard
 
 COPY spark-defaults.conf /opt/spark/conf/spark-defaults.conf
 
