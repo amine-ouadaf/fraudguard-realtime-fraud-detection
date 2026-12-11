@@ -1,0 +1,35 @@
+# Secrets / config locale
+.env
+
+# Données volumineuses (PaySim ~470 Mo) : à télécharger depuis Kaggle
+data/*
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Spark
+metastore_db/
+derby.log
+spark-warehouse/
+checkpoint*/
+
+# Talend (fichiers de travail du workspace, on ne garde que les exports)
+.metadata/
+*.log
+
+# Power BI : le .pbix est un livrable, on garde. Fichiers temporaires exclus.
+~$*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Énoncé du projet (document de l'enseignante, non redistribué)
+Projets_BigData_IngenierieDonnees-*.pdf

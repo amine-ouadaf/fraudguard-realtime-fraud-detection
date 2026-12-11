@@ -1,0 +1,16 @@
+# Les scripts exécutés dans les conteneurs Linux doivent garder des fins de ligne LF,
+# même si Git sous Windows convertit en CRLF (sinon : "bad interpreter" / "$'\r': command not found").
+*.sh        text eol=lf
+*.conf      text eol=lf
+*.env       text eol=lf
+Dockerfile  text eol=lf
+*.yml       text eol=lf
+*.js        text eol=lf
+*.py        text eol=lf
+*.sql       text eol=lf
+
+# Binaires
+*.pbix      binary
+*.parquet   binary
+*.zip       binary
+*.pdf       binary
