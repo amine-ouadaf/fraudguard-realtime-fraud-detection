@@ -1,0 +1,35 @@
+{
+  "vue_ensemble": {
+    "transactions": 6362620,
+    "fraudes": 8213,
+    "non_fraudes": 6354407,
+    "taux_fraude_pct": 0.1291,
+    "ratio_non_fraudes_par_fraude": 773.7,
+    "montant_total": 1144392944759.77,
+    "montant_fraude": 12056415427.84,
+    "part_montant_fraude_pct": 1.0535,
+    "step_min": 1,
+    "step_max": 743
+  },
+  "regle_isFlaggedFraud": {
+    "vrais_positifs": 16,
+    "faux_positifs": 0,
+    "faux_negatifs": 8197,
+    "vrais_negatifs": 6354407,
+    "precision_pct": 100.0,
+    "rappel_pct": 0.1948
+  },
+  "comptes": {
+    "emetteurs_distincts": 6353307,
+    "emetteurs_plus_d_une_tx": 9298,
+    "emetteur_max_tx": 3,
+    "destinataires_distincts": 2722362,
+    "destinataires_plus_d_une_tx": 459658,
+    "destinataire_max_tx": 113,
+    "destinataire_moy_tx": 2.34,
+    "destinataires_ayant_recu_une_fraude": 8169,
+    "destinataires_ayant_recu_plusieurs_fraudes": 44,
+    "fraudes_vers_marchands_M": 0
+  },
+  "duree_s": 89
+}

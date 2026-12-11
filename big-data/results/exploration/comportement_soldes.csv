@@ -1,0 +1,7 @@
+comportement,non_fraudes,non_fraudes_pct,fraudes,fraudes_pct
+compte_vide_apres,1180062,42.7219,8012,97.5527
+montant_egal_solde_emetteur,1,0.0,8034,97.8205
+solde_emetteur_nul_avant,1308541,47.3732,41,0.4992
+erreur_solde_emetteur,2500006,90.5079,45,0.5479
+soldes_destinataire_nuls,1706,0.0618,4076,49.6286
+erreur_solde_destinataire,623597,22.5761,4640,56.4958

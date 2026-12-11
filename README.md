@@ -62,7 +62,12 @@ Suivre l'initialisation : `docker compose logs -f hdfs-init kafka-init`
 docker compose exec spark-master spark-submit /opt/fraudguard/big-data/batch/<job>.py
 ```
 
-Le premier `spark-submit` télécharge les connecteurs Kafka et MongoDB, qui sont ensuite gardés en cache.
+| Ordre | Job | Rôle | Durée mesurée |
+|---|---|---|---|
+| 1 | `batch/01_csv_to_parquet.py` | CSV HDFS → Parquet `/fraudguard/parquet/transactions` (partitionné par `type`, ajout de `tx_id`) | ~5 min |
+| 2 | `batch/02_exploration.py` | Chiffres d'exploration → `big-data/results/exploration/` | ~1,5 min |
+
+Les connecteurs Kafka et MongoDB sont intégrés à l'image Spark : aucun téléchargement au lancement.
 
 ### Rejouer les transactions dans Kafka
 
@@ -108,8 +113,63 @@ mettez `MYSQL_PORT=3307` dans `.env` (pour éviter le conflit de port) ou ne dé
 
 ## 5. Résultats de la partie Big Data
 
-_À compléter : chiffres de l'exploration (fraudes par type, déséquilibre des classes), comparaison
-règles / modèle / règles + modèle (précision, rappel, matrice de confusion), latence mesurée des alertes._
+### 5.1 Exploration
+
+Chiffres produits par `big-data/batch/02_exploration.py` (détail complet :
+[`big-data/results/exploration/summary.md`](big-data/results/exploration/summary.md)).
+
+**Conversion en Parquet** : 6 362 620 lignes, 266 Mo au lieu de 470,7 Mo pour le CSV (−43 %).
+PaySim n'ayant pas d'identifiant, chaque transaction reçoit `tx_id` = son rang dans le fichier
+(1 à 6 362 620). Cet identifiant stable sert de clé pour le producteur Kafka et l'entrepôt.
+
+**Déséquilibre des classes** : 8 213 fraudes sur 6 362 620 transactions, soit **0,129 %**
+(1 fraude pour 774 transactions normales). Les fraudes représentent 1,05 % des montants.
+Un modèle qui prédit toujours « normal » aurait donc 99,87 % d'exactitude : on évalue avec
+la précision et le rappel.
+
+| Type | Transactions | Fraudes | Taux de fraude |
+|---|---:|---:|---:|
+| CASH_OUT | 2 237 500 | 4 116 | 0,184 % |
+| PAYMENT | 2 151 495 | 0 | 0 % |
+| CASH_IN | 1 399 284 | 0 | 0 % |
+| TRANSFER | 532 909 | 4 097 | 0,769 % |
+| DEBIT | 41 432 | 0 | 0 % |
+
+Les fraudes n'existent **que dans TRANSFER et CASH_OUT**, ce qui correspond au scénario décrit
+(transfert vers un autre compte, puis retrait).
+
+**Règle d'origine `isFlaggedFraud`** (TRANSFER > 200 000) : 16 fraudes détectées, 0 fausse alerte,
+mais 8 197 fraudes manquées. Précision 100 %, **rappel 0,19 %** : c'est la base à battre.
+
+**Comportement des soldes** (TRANSFER et CASH_OUT) :
+
+| Comportement | Non-fraudes | Fraudes |
+|---|---:|---:|
+| Montant = solde total de l'émetteur (compte entièrement vidé) | 1 (0,00 %) | 8 034 (97,8 %) |
+| Solde de l'émetteur à 0 après la transaction | 1 180 062 (42,7 %) | 8 012 (97,6 %) |
+| Soldes du destinataire à 0 avant et après | 1 706 (0,06 %) | 4 076 (49,6 %) |
+
+Le « compte entièrement vidé » est le signal le plus fort. Ce signal est presque parfait dans PaySim :
+c'est une propriété du simulateur, et il faudra le dire lors de la comparaison des approches.
+
+**Autres constats utiles pour les règles de détection :**
+- **Montants** : médiane des fraudes 440 963 contre 171 019 pour les non-fraudes. Mais 43 % des
+  TRANSFER/CASH_OUT normaux dépassent 200 000, donc le montant seul génère beaucoup de fausses alertes.
+  Les fraudes sont plafonnées à 10 000 000 (287 fraudes à ce plafond).
+- **Rafales** : un compte émetteur n'apparaît presque jamais deux fois (au plus 3 transactions).
+  Une règle de rafale doit donc porter sur le **compte destinataire** (jusqu'à 113 transactions reçues).
+- **Heure** : les fraudes sont réparties uniformément sur les 24 heures, alors que le trafic normal
+  chute la nuit. Entre 2 h et 5 h, le taux de fraude atteint 10 à 22 %, contre moins de 0,1 % de 9 h à 19 h
+  (en supposant que la simulation démarre à minuit, 1 step = 1 heure).
+- **Période** : la colonne `step` va de 1 à 743 (et non 744 comme indiqué sur Kaggle).
+
+### 5.2 Comparaison des approches de détection
+
+_À compléter : règles seules / modèle / règles + modèle (précision, rappel, matrice de confusion)._
+
+### 5.3 Démonstration temps réel
+
+_À compléter : alertes en direct dans MongoDB, latence mesurée._
 
 ## 6. Entrepôt de données
 
