@@ -9,7 +9,12 @@ prend le contrôle d'un compte, transfère tout l'argent vers un autre compte, p
 FraudGuard détecte ces fraudes au moment où elles se produisent et fournit à l'équipe conformité un
 tableau de bord sur les montants bloqués et l'historique de risque des comptes.
 
-**Membres du groupe :** _à compléter_
+**Membres du groupe :**
+
+| Nom | GitHub |
+|---|---|
+| Amine Ouadaf | [@amine-ouadaf](https://github.com/amine-ouadaf) |
+| Ayoub Bouykhnfane | [@ayoub1hub](https://github.com/ayoub1hub) |
 
 ## 2. Architecture
 
@@ -221,6 +226,7 @@ _À compléter : captures. Rôles RLS : analyste, direction._
 
 ```
 .
+├── TASKS.md                  # feuille de route : fait / à faire
 ├── docker-compose.yml
 ├── .env.example
 ├── data/                     # PaySim CSV (non versionné)
