@@ -71,9 +71,45 @@ Les connecteurs Kafka et MongoDB sont intégrés à l'image Spark : aucun télé
 
 ### Rejouer les transactions dans Kafka
 
+`big-data/producer/producer.py` relit le CSV dans l'ordre et publie chaque transaction dans le topic
+`transactions`, à 100 transactions par seconde.
+
 ```powershell
-docker compose --profile replay up producer
+docker compose --profile replay up producer                                      # tout le fichier
+docker compose run --rm -e START_STEP=600 -e MAX_MESSAGES=5000 producer          # une partie seulement
 ```
+
+| Paramètre (variable d'environnement) | Défaut | Rôle |
+|---|---|---|
+| `PRODUCER_RATE` | 100 | transactions par seconde (0 = sans limite) |
+| `START_STEP` | 1 | commencer au step indiqué (par exemple la période de test du modèle) |
+| `START_TX_ID` | 1 | reprendre après un arrêt (la valeur est affichée à la fin du rejeu) |
+| `MAX_MESSAGES` | 0 | nombre maximal de messages (0 = tout le fichier) |
+| `SIM_START` | 2026-01-01T00:00:00+00:00 | date simulée du step 1 |
+
+**Format d'un message :**
+- **clé** : compte émetteur (`nameOrig`). Toutes les transactions d'un même compte vont dans la même
+  partition, et sont donc lues dans l'ordre.
+- **valeur** : JSON, par exemple
+  ```json
+  {"tx_id":3,"step":1,"type":"TRANSFER","amount":181.0,"nameOrig":"C1305486145","oldbalanceOrg":181.0,
+   "newbalanceOrig":0.0,"nameDest":"C553264065","oldbalanceDest":0.0,"newbalanceDest":0.0,
+   "event_time":"2026-01-01T00:00:00Z"}
+  ```
+- `tx_id` : rang de la transaction dans le CSV, identique à celui du Parquet.
+- `event_time` : heure simulée, égale à `SIM_START` + (`step` − 1) heures. Elle sert aux fenêtres
+  temporelles et au watermark du streaming.
+- **horodatage Kafka** : heure réelle d'envoi, qui sert à mesurer la latence de détection.
+- **`isFraud` et `isFlaggedFraud` ne sont pas envoyés.** Le streaming ne peut donc pas utiliser la
+  vérité terrain. L'évaluation se fait après coup, par jointure sur `tx_id` avec le Parquet.
+
+**Mesures :** 2 000 messages envoyés à 99,2 par seconde, tous livrés, sans erreur. Les `tx_id` vont
+de 1 à 2 000 sans trou, et les messages sont répartis sur les 3 partitions. La reprise à `START_STEP=600`
+commence bien au premier `tx_id` de ce step (6 259 030).
+
+> Après un test, videz le topic avant une vraie démonstration :
+> `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --delete --topic transactions`
+> puis `docker compose up kafka-init`.
 
 ### Arrêter
 

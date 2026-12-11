@@ -137,6 +137,10 @@ services:
       KAFKA_TOPIC: ${KAFKA_TOPIC:-transactions}
       CSV_PATH: /data/${PAYSIM_CSV:-PS_20174392719_1491204439457_log.csv}
       PRODUCER_RATE: ${PRODUCER_RATE:-100}
+      START_STEP: ${START_STEP:-1}
+      START_TX_ID: ${START_TX_ID:-1}
+      MAX_MESSAGES: ${MAX_MESSAGES:-0}
+      SIM_START: ${SIM_START:-2026-01-01T00:00:00+00:00}
     volumes:
       - ./big-data/producer:/app
       - ./data:/data:ro
