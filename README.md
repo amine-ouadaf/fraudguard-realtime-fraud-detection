@@ -116,6 +116,31 @@ commence bien au premier `tx_id` de ce step (6 259 030).
 > `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --delete --topic transactions`
 > puis `docker compose up kafka-init`.
 
+### Détection en streaming (étape 3)
+
+Ouvrez deux terminaux PowerShell dans le dossier du projet. Dans le premier, démarrez le job Spark :
+
+```powershell
+docker compose exec spark-master spark-submit /opt/fraudguard/big-data/streaming/01_detect.py
+```
+
+Attendez le message `[stream] topic=...`, puis, dans le second terminal, rejouez un échantillon de la
+période de test :
+
+```powershell
+docker compose run --rm -e START_STEP=501 -e MAX_MESSAGES=5000 producer
+```
+
+Le job utilise `latest` comme offset de départ par défaut : démarrez-le avant le producteur. Il charge
+le modèle MLlib depuis HDFS et affiche les transactions signalées avec leur score de fraude et leurs
+règles. Les règles directes couvrent le compte émetteur vidé, le plafond PaySim de 10 000 000 et les
+transactions risquées entre 2 h et 6 h simulées. Une seconde sortie suit les rafales de `TRANSFER` et
+`CASH_OUT` vers un même destinataire, avec une fenêtre d'une heure, un seuil initial de 5 transactions
+et un watermark de 2 heures sur `event_time`. Les seuils peuvent être ajustés avec `BURST_THRESHOLD`,
+`BURST_WINDOW` et `WATERMARK_DELAY`.
+
+Arrêtez le job Spark avec `Ctrl+C` après la démonstration.
+
 ### Arrêter
 
 ```powershell
@@ -206,7 +231,30 @@ c'est une propriété du simulateur, et il faudra le dire lors de la comparaison
 
 ### 5.2 Comparaison des approches de détection
 
-_À compléter : règles seules / modèle / règles + modèle (précision, rappel, matrice de confusion)._
+#### Modèle MLlib seul
+
+Le job `big-data/batch/03_train_model.py` entraîne une régression logistique pondérée sur les steps
+1 à 500 et évalue sur les steps 501 à 743. Les variables sont dérivées des champs disponibles dans
+le flux Kafka ; `isFraud` sert uniquement de cible. Le seuil initial est 0,5.
+
+| Période de test | Transactions | Fraudes | Précision | Rappel | F1 |
+|---|---:|---:|---:|---:|---:|
+| Steps 501–743 | 300 813 | 2 652 | 99,92 % | 99,70 % | 99,81 % |
+
+| Matrice de confusion | Prédit fraude | Prédit normal |
+|---|---:|---:|
+| Fraude réelle | 2 644 | 8 |
+| Transaction normale | 2 | 298 159 |
+
+L'exactitude est de 99,997 %, mais elle est peu informative avec une classe aussi rare. Ces résultats
+très élevés doivent être interprétés avec prudence : PaySim est synthétique et le signal « montant égal
+au solde de l'émetteur » est presque propre aux fraudes dans ce jeu de données. Ils ne démontrent pas
+une performance équivalente sur des transactions bancaires réelles. La pondération des classes modifie
+la calibration des probabilités ; le seuil 0,5 est une base à ajuster lors de la validation du modèle.
+
+Les mesures des approches règles seules et règles + modèle seront ajoutées après l'évaluation prévue
+à l'étape 6. Les métriques détaillées sont enregistrées dans
+[`big-data/results/model/metrics.json`](big-data/results/model/metrics.json).
 
 ### 5.3 Démonstration temps réel
 
@@ -237,7 +285,7 @@ _À compléter : captures. Rôles RLS : analyste, direction._
 ├── big-data/
 │   ├── producer/             # producteur Kafka (rejeu PaySim)
 │   ├── batch/                # exploration, conversion Parquet, entraînement MLlib
-│   ├── streaming/            # jobs Spark Structured Streaming
+│   ├── streaming/            # détection Spark Structured Streaming
 │   └── results/              # métriques, captures d'écran
 └── data-engineering/
     ├── sql/                  # création de l'entrepôt MySQL (exécuté au 1er démarrage)

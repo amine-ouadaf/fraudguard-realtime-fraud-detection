@@ -15,8 +15,8 @@ Mettre à jour ce fichier à chaque tâche terminée, dans le même commit que l
 | 0 | Mise en place (Docker, dépôt, données) | ✅ fait |
 | 1 | Big Data : HDFS, Parquet, exploration | ✅ fait |
 | 2 | Big Data : producteur Kafka | ✅ fait |
-| 3 | Big Data : modèle MLlib | ⬜ à faire (**prochaine étape**) |
-| 4 | Big Data : détection en streaming | ⬜ à faire |
+| 3 | Big Data : modèle MLlib | ✅ fait |
+| 4 | Big Data : détection en streaming | ✅ fait |
 | 5 | Big Data : alertes MongoDB et archive HDFS | ⬜ à faire |
 | 6 | Big Data : évaluation et démonstration | ⬜ à faire |
 | 7 | Ingénierie : conception de l'entrepôt | ⬜ à faire (peut commencer maintenant) |
@@ -54,33 +54,32 @@ Mettre à jour ce fichier à chaque tâche terminée, dans le même commit que l
 - [x] `isFraud` jamais envoyé (évaluation par jointure sur `tx_id`)
 - [x] Reprise possible (`START_STEP`, `START_TX_ID`), documentée dans le README
 
-### 3. Modèle de classification MLlib ⬜ (énoncé, étape 4) : prochaine étape
+### 3. Modèle de classification MLlib ✅ (énoncé, étape 4)
 
 Placé avant le streaming, car le streaming applique ce modèle.
 **Dépend de :** 1.
 
-- [ ] Choisir la coupure temporelle : entraînement sur le début de la période, test sur la fin
-  (par exemple steps 1 à 500 pour l'entraînement, 501 à 743 pour le test), et la justifier
-- [ ] Construire les variables à partir des seuls champs disponibles dans le flux (pas `isFraud`, pas
+- [x] Coupure temporelle : entraînement steps 1 à 500, test steps 501 à 743
+- [x] Construire les variables à partir des seuls champs disponibles dans le flux (pas `isFraud`, pas
   `isFlaggedFraud`) : type, montant, écarts de soldes, compte vidé, heure simulée...
-- [ ] Gérer le déséquilibre des classes (0,13 % de fraudes) : pondération ou sous-échantillonnage
-- [ ] Entraîner (par exemple régression logistique, puis arbres boostés) et comparer sur la période de test
-- [ ] Sauvegarder le modèle dans HDFS (`/fraudguard/models/`)
-- [ ] Enregistrer les métriques dans `big-data/results/` : précision, rappel, matrice de confusion
+- [x] Gérer le déséquilibre des classes par pondération inverse de la fréquence
+- [x] Entraîner et évaluer une régression logistique pondérée sur la période de test (seuil initial 0,5)
+- [x] Sauvegarder le modèle dans HDFS (`/fraudguard/models/fraudguard-logistic-regression`)
+- [x] Enregistrer les métriques dans `big-data/results/model/metrics.json` et les résumer dans le README
 
-### 4. Détection en streaming ⬜ (énoncé, étape 3)
+### 4. Détection en streaming ✅ (énoncé, étape 3)
 
 **Dépend de :** 2 et 3.
 
-- [ ] Job Spark Structured Streaming lisant le topic `transactions`
-- [ ] Fenêtre temporelle et watermark sur `event_time`
-- [ ] Au moins trois règles de détection, appuyées sur l'exploration :
-  - [ ] compte entièrement vidé (montant = solde de l'émetteur, sur TRANSFER et CASH_OUT)
-  - [ ] rafale de transactions vers un même **compte destinataire** dans une fenêtre
+- [x] Job Spark Structured Streaming `big-data/streaming/01_detect.py` lisant `transactions`
+- [x] Fenêtre d'une heure et watermark de deux heures sur `event_time`
+- [x] Au moins trois règles de détection, appuyées sur l'exploration :
+  - [x] compte entièrement vidé (montant = solde de l'émetteur, sur TRANSFER et CASH_OUT)
+  - [x] rafale d'au moins cinq `TRANSFER`/`CASH_OUT` vers un même **compte destinataire** dans une fenêtre
     (un émetteur n'apparaît presque jamais deux fois dans PaySim)
-  - [ ] montant anormal (par exemple très élevé pour le type, ou plafond de 10 000 000)
-  - [ ] (optionnel) transaction risquée la nuit (2 h à 5 h simulées)
-- [ ] Appliquer le modèle de l'étape 3 au flux pour calculer un score de risque
+  - [x] montant égal au plafond PaySim de 10 000 000
+  - [x] transaction risquée la nuit (heures 2 à 5 simulées)
+- [x] Appliquer le modèle de l'étape 3 au flux et afficher un score de risque
 
 ### 5. Sorties du streaming ⬜ (énoncé, étape 5)
 

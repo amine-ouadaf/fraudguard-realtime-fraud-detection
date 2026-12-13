@@ -1,0 +1,48 @@
+{
+  "model": "weighted_logistic_regression",
+  "feature_columns": [
+    "log_amount",
+    "log_sender_balance",
+    "log_recipient_balance",
+    "sender_depleted",
+    "amount_equals_sender_balance",
+    "sender_balance_was_zero",
+    "recipient_balances_were_zero",
+    "sender_balance_error",
+    "recipient_balance_error",
+    "hour_of_day",
+    "type"
+  ],
+  "label_column": "isFraud (training/evaluation only; excluded from features)",
+  "split": {
+    "train_steps": [
+      1,
+      500
+    ],
+    "test_steps": [
+      501,
+      743
+    ],
+    "train_rows": 6061807,
+    "train_frauds": 5561,
+    "train_normal": 6056246,
+    "test_rows": 300813,
+    "test_frauds": 2652
+  },
+  "class_weights": {
+    "fraud": 545.0285020679734,
+    "normal": 0.5004591127903325
+  },
+  "threshold": 0.5,
+  "confusion_matrix": {
+    "true_positive": 2644,
+    "false_negative": 8,
+    "false_positive": 2,
+    "true_negative": 298159
+  },
+  "precision": 0.999244142101285,
+  "recall": 0.9969834087481146,
+  "f1": 0.9981124952812382,
+  "accuracy": 0.9999667567558583,
+  "warning": "Inverse-frequency weighting changes probability calibration. The 0.5 threshold is a baseline and should be tuned using a validation period."
+}
