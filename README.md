@@ -301,9 +301,69 @@ capacité en production. Le détail est conservé dans
 
 ## 6. Entrepôt de données
 
-_À compléter : schéma en étoile, justification du grain (une ligne = une transaction), SCD type 2 sur la
-dimension compte, dimension compte à rôles (émetteur / destinataire). Dictionnaire de données dans
-`data-engineering/docs/`._
+Le grain de `fact_transaction` est **une ligne par transaction**, identifiée par `tx_id`. Ce grain
+permet d’agréger les montants et les résultats de détection sans compter plusieurs fois une transaction.
+Une transaction pouvant déclencher plusieurs règles, `bridge_transaction_rule` relie les règles aux
+faits sans dupliquer ceux-ci.
+
+La dimension `dim_account` suit les changements de risque en **SCD type 2** : chaque changement crée
+une version avec `valid_from`, `valid_to`, `is_current` et `version_number`. Les faits référencent la
+version qui était valable au moment de la transaction. Cette dimension joue deux rôles dans le fait :
+émetteur (`sender_account_sk`) et destinataire (`recipient_account_sk`). `dim_time` associe le step
+PaySim au jour et à l’heure simulés. Les types de transactions sont préchargés; les règles sont
+référencées par leur code dans `dim_detection_rule`.
+
+```mermaid
+erDiagram
+    DIM_TIME ||--o{ FACT_TRANSACTION : date
+    DIM_TRANSACTION_TYPE ||--o{ FACT_TRANSACTION : type
+    DIM_ACCOUNT ||--o{ FACT_TRANSACTION : emetteur
+    DIM_ACCOUNT ||--o{ FACT_TRANSACTION : destinataire
+    FACT_TRANSACTION ||--o{ BRIDGE_TRANSACTION_RULE : declenche
+    DIM_DETECTION_RULE ||--o{ BRIDGE_TRANSACTION_RULE : regle
+    DIM_TIME {
+        int time_key PK
+        int simulation_day
+        tinyint hour_of_day
+    }
+    DIM_TRANSACTION_TYPE {
+        smallint transaction_type_key PK
+        varchar type_code
+    }
+    DIM_ACCOUNT {
+        bigint account_sk PK
+        varchar account_id
+        enum risk_category
+        datetime valid_from
+        datetime valid_to
+        boolean is_current
+        int version_number
+    }
+    FACT_TRANSACTION {
+        bigint tx_id PK
+        int time_key FK
+        smallint transaction_type_key FK
+        bigint sender_account_sk FK
+        bigint recipient_account_sk FK
+        decimal amount
+        boolean predicted_fraud
+        decimal fraud_score
+        boolean is_fraud
+    }
+    DIM_DETECTION_RULE {
+        smallint rule_key PK
+        varchar rule_code
+        varchar rule_name
+    }
+    BRIDGE_TRANSACTION_RULE {
+        bigint tx_id PK, FK
+        smallint rule_key PK, FK
+    }
+```
+
+Le script MySQL est [`data-engineering/sql/01_warehouse_schema.sql`](data-engineering/sql/01_warehouse_schema.sql).
+Le dictionnaire détaillant chaque colonne est dans
+[`data-engineering/docs/data_dictionary.md`](data-engineering/docs/data_dictionary.md).
 
 ## 7. Tableau de bord Power BI
 

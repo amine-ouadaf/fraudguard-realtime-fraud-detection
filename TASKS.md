@@ -19,7 +19,7 @@ Mettre à jour ce fichier à chaque tâche terminée, dans le même commit que l
 | 4 | Big Data : détection en streaming | ✅ fait |
 | 5 | Big Data : alertes MongoDB et archive HDFS | ✅ fait |
 | 6 | Big Data : évaluation et démonstration | ✅ fait |
-| 7 | Ingénierie : conception de l'entrepôt | ⬜ à faire (peut commencer maintenant) |
+| 7 | Ingénierie : conception de l'entrepôt | ✅ fait |
 | 8 | Ingénierie : alimentation Talend | ⬜ à faire |
 | 9 | Ingénierie : tableau de bord Power BI | ⬜ à faire |
 | 10 | Livrables finaux (README, vidéo, soutenance) | ⬜ à faire |
@@ -105,18 +105,18 @@ Placé avant le streaming, car le streaming applique ce modèle.
 
 ## Partie 2 : Ingénierie des Données
 
-### 7. Conception de l'entrepôt ⬜ (énoncé, étape 1)
+### 7. Conception de l'entrepôt ✅ (énoncé, étape 1)
 
 Peut commencer dès maintenant, en parallèle de la partie 1.
 
-- [ ] Schéma en étoile, grain de la table de faits : **une ligne = une transaction** (clé naturelle `tx_id`)
-- [ ] **SCD type 2** sur la dimension compte : catégorie de risque (normal, surveillé, bloqué), avec
+- [x] Schéma en étoile, grain de la table de faits : **une ligne = une transaction** (clé naturelle `tx_id`)
+- [x] **SCD type 2** sur la dimension compte : catégorie de risque (normal, surveillé, bloqué), avec
   dates de début et de fin de validité et une version courante
-- [ ] **Dimension à rôles** : la dimension compte joue le rôle d'émetteur et de destinataire
-- [ ] Autres dimensions : temps (jour, heure simulée), type de transaction, règle de détection...
-- [ ] Script de création MySQL dans `data-engineering/sql/` (exécuté au premier démarrage du conteneur)
-- [ ] Dictionnaire de données (chaque table, chaque colonne) dans `data-engineering/docs/`
-- [ ] Justifier le grain et dessiner le schéma dans le README (section 6)
+- [x] **Dimension à rôles** : la dimension compte joue le rôle d'émetteur et de destinataire
+- [x] Autres dimensions : temps (jour, heure simulée), type de transaction, règle de détection
+- [x] Script de création MySQL dans `data-engineering/sql/` (monté pour l'initialisation du conteneur)
+- [x] Dictionnaire de données (chaque table, chaque colonne) dans `data-engineering/docs/`
+- [x] Justifier le grain et dessiner le schéma dans le README (section 6)
 
 ### 8. Alimentation avec Talend ⬜ (énoncé, étape 2)
 
