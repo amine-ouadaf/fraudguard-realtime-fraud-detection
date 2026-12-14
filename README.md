@@ -116,6 +116,56 @@ commence bien au premier `tx_id` de ce step (6 259 030).
 > `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --delete --topic transactions`
 > puis `docker compose up kafka-init`.
 
+### Détection en streaming (étape 3)
+
+Ouvrez deux terminaux PowerShell dans le dossier du projet. Dans le premier, démarrez le job Spark :
+
+```powershell
+docker compose exec spark-master spark-submit /opt/fraudguard/big-data/streaming/01_detect.py
+```
+
+Attendez le message `[stream] topic=...`, puis, dans le second terminal, rejouez un échantillon de la
+période de test :
+
+```powershell
+docker compose run --rm -e START_STEP=501 -e MAX_MESSAGES=5000 producer
+```
+
+Le job utilise `latest` comme offset de départ par défaut : démarrez-le avant le producteur. Il charge
+le modèle MLlib depuis HDFS et affiche les transactions signalées avec leur score de fraude et leurs
+règles. Les règles directes couvrent le compte émetteur vidé, le plafond PaySim de 10 000 000 et les
+transactions risquées entre 2 h et 6 h simulées. Une seconde sortie suit les rafales de `TRANSFER` et
+`CASH_OUT` vers un même destinataire, avec une fenêtre d'une heure, un seuil initial de 5 transactions
+et un watermark de 2 heures sur `event_time`. Les seuils peuvent être ajustés avec `BURST_THRESHOLD`,
+`BURST_WINDOW` et `WATERMARK_DELAY`.
+
+Arrêtez le job Spark avec `Ctrl+C` après la démonstration.
+
+### Persister les résultats (étape 5)
+
+Pour enregistrer en même temps les alertes et l'archive, arrêtez le job `01_detect.py`, puis démarrez
+ce job dans le premier terminal :
+
+```powershell
+docker compose exec spark-master spark-submit /opt/fraudguard/big-data/streaming/02_persist.py
+```
+
+Après le message `[persist] topic=...`, rejouez des transactions dans un second terminal, comme dans
+l'exemple précédent. Le job écrit les alertes de transaction dans MongoDB, collection `alerts`, avec
+`tx_id`, comptes, règles, score, horodatages et latence d'écriture. Les alertes de rafale sont mises à
+jour par fenêtre et identifiées par le destinataire et le début de fenêtre.
+
+Toutes les transactions scorées sont archivées en Parquet sous
+`/fraudguard/archive/transactions/`, dans un sous-dossier par micro-lot afin qu'une reprise du même
+checkpoint n'ajoute pas une seconde copie du lot. Le statut courant est enregistré dans la collection
+MongoDB `account_risk` : absence de document = normal, `surveillé` = signal détecté, `bloqué` = compte
+émetteur vidé avec un score d'au moins 0,95. Un statut ne redescend pas automatiquement. Les latences
+moyenne et maximale sont affichées par micro-lot dans le terminal Spark.
+
+Pour une alerte de rafale, `score` correspond au score maximal des transactions de la fenêtre. Les
+écritures MongoDB sont des upserts avec des identifiants stables; une reprise d'un micro-lot ne crée
+donc pas de doublons.
+
 ### Arrêter
 
 ```powershell
@@ -210,7 +260,15 @@ _À compléter : règles seules / modèle / règles + modèle (précision, rappe
 
 ### 5.3 Démonstration temps réel
 
-_À compléter : alertes en direct dans MongoDB, latence mesurée._
+Lors d'un rejeu de démonstration de 5 000 transactions (steps 501 à 514), Spark a archivé les **5 000**
+transactions scorées dans HDFS et effectué **220 upserts d'alertes** dans MongoDB. Aucune rafale n'a
+atteint le seuil de cinq transactions vers un même destinataire dans une fenêtre d'une heure.
+
+La latence observée, calculée à partir de l'horodatage Kafka au moment de préparer l'upsert MongoDB,
+est d'environ **10,12 s en moyenne pondérée** et **17,19 s au maximum**. Cette mesure correspond à
+cet essai local et inclut le démarrage et le traitement par micro-lots; elle n'est pas une mesure de
+capacité en production. Le détail est conservé dans
+[`big-data/results/streaming/persistence_demo.json`](big-data/results/streaming/persistence_demo.json).
 
 ## 6. Entrepôt de données
 
@@ -237,7 +295,7 @@ _À compléter : captures. Rôles RLS : analyste, direction._
 ├── big-data/
 │   ├── producer/             # producteur Kafka (rejeu PaySim)
 │   ├── batch/                # exploration, conversion Parquet, entraînement MLlib
-│   ├── streaming/            # jobs Spark Structured Streaming
+│   ├── streaming/            # détection, alertes MongoDB et archive HDFS
 │   └── results/              # métriques, captures d'écran
 └── data-engineering/
     ├── sql/                  # création de l'entrepôt MySQL (exécuté au 1er démarrage)
