@@ -256,7 +256,36 @@ c'est une propriété du simulateur, et il faudra le dire lors de la comparaison
 
 ### 5.2 Comparaison des approches de détection
 
-_À compléter : règles seules / modèle / règles + modèle (précision, rappel, matrice de confusion)._
+L'évaluation porte sur les steps 501 à 743 (300 813 transactions, dont 2 652 fraudes). Le modèle a
+été entraîné sur les steps 1 à 500. Le seuil du modèle est 0,5. Les règles sont : compte vidé sur
+`TRANSFER`/`CASH_OUT`, montant au plafond PaySim de 10 000 000, transaction risquée entre 2 h et 6 h
+simulées, ou au moins cinq `TRANSFER`/`CASH_OUT` vers un même destinataire pendant la même heure.
+`isFraud` est utilisé uniquement pour calculer les résultats; `isFlaggedFraud` n'est utilisé par
+aucune approche. La combinaison déclenche une alerte si les règles **ou** le modèle signalent la
+transaction.
+
+| Approche | TP | FN | FP | TN | Précision | Rappel | F1 | Exactitude |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Règles seules | 2 645 | 7 | 528 | 297 633 | 83,36 % | 99,74 % | 90,82 % | 99,8221 % |
+| Modèle seul | 2 644 | 8 | 2 | 298 159 | 99,92 % | 99,70 % | 99,81 % | 99,9967 % |
+| Règles + modèle (OU) | 2 651 | 1 | 530 | 297 631 | 83,34 % | 99,96 % | 90,90 % | 99,8235 % |
+
+TP = fraudes correctement détectées, FN = fraudes manquées, FP = fausses alertes et TN = transactions
+normales correctement ignorées. Le modèle seul obtient la meilleure précision (2 fausses alertes).
+La combinaison réduit les fraudes manquées à une, au prix de 530 fausses alertes; elle privilégie
+donc le rappel. Les règles seules atteignent également un rappel élevé, mais génèrent 528 fausses
+alertes.
+
+![Comparaison des métriques et matrices de confusion](big-data/results/evaluation/comparison.png)
+
+PaySim est un jeu synthétique. Le signal « montant égal au solde de l'émetteur » est presque propre
+aux fraudes dans ces données; ces résultats ne garantissent pas la même performance sur des opérations
+bancaires réelles. L'exactitude seule est peu informative avec une classe de fraude aussi rare.
+
+Le calcul est reproductible avec [`04_evaluate_detection.py`](big-data/batch/04_evaluate_detection.py).
+Les matrices et métriques détaillées sont conservées dans
+[`metrics.json`](big-data/results/evaluation/metrics.json) et le rapport lisible dans
+[`report.md`](big-data/results/evaluation/report.md).
 
 ### 5.3 Démonstration temps réel
 

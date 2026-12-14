@@ -18,7 +18,7 @@ Mettre à jour ce fichier à chaque tâche terminée, dans le même commit que l
 | 3 | Big Data : modèle MLlib | ✅ fait |
 | 4 | Big Data : détection en streaming | ✅ fait |
 | 5 | Big Data : alertes MongoDB et archive HDFS | ✅ fait |
-| 6 | Big Data : évaluation et démonstration | ⬜ à faire |
+| 6 | Big Data : évaluation et démonstration | ✅ fait |
 | 7 | Ingénierie : conception de l'entrepôt | ⬜ à faire (peut commencer maintenant) |
 | 8 | Ingénierie : alimentation Talend | ⬜ à faire |
 | 9 | Ingénierie : tableau de bord Power BI | ⬜ à faire |
@@ -91,16 +91,17 @@ Placé avant le streaming, car le streaming applique ce modèle.
   alimente la dimension compte en SCD type 2 (voir 7)
 - [x] Mesurer la latence : horodatage Kafka (envoi) → écriture de l'alerte
 
-### 6. Évaluation et démonstration ⬜ (résultats à présenter)
+### 6. Évaluation et démonstration ✅ (résultats à présenter)
 
 **Dépend de :** 3, 4 et 5.
 
-- [ ] Comparaison chiffrée de trois approches sur la période de test, avec précision, rappel et
-  matrice de confusion : règles seules, modèle seul, règles + modèle
-- [ ] Signaler honnêtement que le signal « compte vidé » est une propriété du simulateur PaySim
-- [ ] Démonstration : alertes qui apparaissent en direct dans MongoDB, avec la latence mesurée
-- [ ] Reporter les résultats dans le README (sections 5.2 et 5.3), avec des captures dans
-  `big-data/results/`
+- [x] Comparaison chiffrée des règles seules, du modèle seul et des règles + modèle sur les steps
+  501–743, avec précision, rappel et matrices de confusion dans `big-data/results/evaluation/`
+- [x] Signaler que le signal « compte vidé » est une propriété du simulateur PaySim
+- [x] Démonstration : alertes écrites en direct dans MongoDB, avec latence mesurée dans
+  `big-data/results/streaming/persistence_demo.json`
+- [x] Reporter les résultats dans le README (sections 5.2 et 5.3), avec les rapports et la
+  visualisation `big-data/results/evaluation/comparison.png`
 
 ## Partie 2 : Ingénierie des Données
 
