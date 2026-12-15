@@ -78,3 +78,17 @@ Table de liaison plusieurs-à-plusieurs entre les faits et les règles déclench
 |---|---|---|
 | `tx_id` | BIGINT UNSIGNED | Transaction concernée; référence `fact_transaction`. |
 | `rule_key` | SMALLINT UNSIGNED | Règle déclenchée; référence `dim_detection_rule`. |
+
+## Tables techniques de l’alimentation Talend
+
+Créées par `data-engineering/sql/02_etl_tables.sql`. Elles ne servent pas à l’analyse.
+
+| Table | Rôle |
+|---|---|
+| `etl_run_log` | Journal : une ligne par exécution de job, avec `job_name`, `started_at`, `ended_at`, `status` (`OK` ou `ERREUR`), `rows_read`, `rows_loaded`, `rows_rejected` et `message`. |
+| `etl_reject` | Lignes écartées : job, clé source (`tx_id` ou `account_id`), motif (`reason`), contenu brut (`payload`) et date. |
+| `etl_watermark` | Point de reprise d’une source : pour `mongo.account_risk`, le plus grand `last_seen` déjà lu. |
+| `stg_account_change` | Transit : un changement de catégorie lu dans `account_risk.category_history`, dans l’ordre de lecture (`seq`). |
+| `stg_transaction` | Transit : une transaction scorée lue dans l’archive HDFS, déjà validée et typée. |
+
+Les tables `stg_*` sont vidées au début de chaque exécution du job qui les remplit.
