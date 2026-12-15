@@ -1,0 +1,20 @@
+{
+  "run_type": "local streaming demonstration",
+  "input": {
+    "transactions_sent": 5000,
+    "first_step": 501,
+    "last_step": 514
+  },
+  "outputs": {
+    "transactions_archived_to_hdfs": 5000,
+    "transaction_alert_upserts_to_mongodb": 220,
+    "recipient_burst_alert_upserts": 0,
+    "recipient_burst_threshold": 5,
+    "recipient_burst_window": "1 hour"
+  },
+  "alert_latency_ms": {
+    "weighted_average_from_logged_batch_means": 10122.9,
+    "maximum_from_logged_batch_maxima": 17193.1,
+    "measurement_note": "Estimated from each alert's Kafka timestamp at the executor while preparing its MongoDB bulk upsert; average is weighted by alert count and based on logged means rounded to 0.1 ms."
+  }
+}

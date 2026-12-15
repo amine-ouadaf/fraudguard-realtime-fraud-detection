@@ -1,0 +1,59 @@
+{
+  "test_steps": [
+    501,
+    743
+  ],
+  "test_rows": 300813,
+  "test_frauds": 2652,
+  "thresholds": {
+    "model_probability": 0.5,
+    "maximum_simulated_amount": 10000000.0,
+    "recipient_burst_transactions_per_hour": 5
+  },
+  "rules": [
+    "sender account emptied on TRANSFER/CASH_OUT",
+    "amount reaches PaySim cap",
+    "risky transaction at simulated hour 02-05",
+    "at least five TRANSFER/CASH_OUT transactions to a destination in one event-time hour"
+  ],
+  "combination": "rules OR model",
+  "approaches": {
+    "rules_only": {
+      "confusion_matrix": {
+        "true_positive": 2645,
+        "false_negative": 7,
+        "false_positive": 528,
+        "true_negative": 297633
+      },
+      "precision": 0.8335959659628113,
+      "recall": 0.9973604826546003,
+      "f1": 0.9081545064377683,
+      "accuracy": 0.9982214864384186
+    },
+    "model_only": {
+      "confusion_matrix": {
+        "true_positive": 2644,
+        "false_negative": 8,
+        "false_positive": 2,
+        "true_negative": 298159
+      },
+      "precision": 0.999244142101285,
+      "recall": 0.9969834087481146,
+      "f1": 0.9981124952812382,
+      "accuracy": 0.9999667567558583
+    },
+    "rules_plus_model": {
+      "confusion_matrix": {
+        "true_positive": 2651,
+        "false_negative": 1,
+        "false_positive": 530,
+        "true_negative": 297631
+      },
+      "precision": 0.8333857277585665,
+      "recall": 0.9996229260935143,
+      "f1": 0.9089662266415223,
+      "accuracy": 0.9982347837360752
+    }
+  },
+  "caveat": "PaySim is synthetic. The account-emptied signal is nearly exclusive to fraud in this dataset and the measured scores should not be generalized to real banking data."
+}

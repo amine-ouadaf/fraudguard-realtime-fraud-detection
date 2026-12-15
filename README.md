@@ -141,6 +141,33 @@ et un watermark de 2 heures sur `event_time`. Les seuils peuvent être ajustés 
 
 Arrêtez le job Spark avec `Ctrl+C` après la démonstration.
 
+### Persister les résultats (étape 5)
+
+Pour enregistrer en même temps les alertes et l'archive, arrêtez le job `01_detect.py`, puis démarrez
+ce job dans le premier terminal :
+
+```powershell
+docker compose exec spark-master spark-submit /opt/fraudguard/big-data/streaming/02_persist.py
+```
+
+Après le message `[persist] topic=...`, rejouez des transactions dans un second terminal, comme dans
+l'exemple précédent. Le job écrit les alertes de transaction dans MongoDB, collection `alerts`, avec
+`tx_id`, comptes, règles, score, horodatages et latence d'écriture. Les alertes de rafale sont mises à
+jour par fenêtre et identifiées par le destinataire et le début de fenêtre.
+
+Toutes les transactions scorées sont archivées en Parquet sous
+`/fraudguard/archive/transactions/`, dans un sous-dossier par micro-lot afin qu'une reprise du même
+checkpoint n'ajoute pas une seconde copie du lot. Le statut courant est enregistré dans la collection
+MongoDB `account_risk` : absence de document = normal, `surveillé` = signal détecté, `bloqué` = compte
+émetteur vidé avec un score d'au moins 0,95. Un statut ne redescend pas automatiquement. Chaque
+changement est ajouté à `category_history` avec l'`event_time` simulé de la transaction qui l'a
+provoqué : c'est la source des versions SCD2 de l'entrepôt (section 6). Les latences
+moyenne et maximale sont affichées par micro-lot dans le terminal Spark.
+
+Pour une alerte de rafale, `score` correspond au score maximal des transactions de la fenêtre. Les
+écritures MongoDB sont des upserts avec des identifiants stables; une reprise d'un micro-lot ne crée
+donc pas de doublons.
+
 ### Arrêter
 
 ```powershell
@@ -231,40 +258,120 @@ c'est une propriété du simulateur, et il faudra le dire lors de la comparaison
 
 ### 5.2 Comparaison des approches de détection
 
-#### Modèle MLlib seul
+L'évaluation porte sur les steps 501 à 743 (300 813 transactions, dont 2 652 fraudes). Le modèle,
+une régression logistique pondérée produite par `big-data/batch/03_train_model.py`, a été entraîné
+sur les steps 1 à 500 ; ses métriques détaillées sont dans
+[`big-data/results/model/metrics.json`](big-data/results/model/metrics.json). La pondération des
+classes modifie la calibration des probabilités : le seuil 0,5 est une base à ajuster. Les règles sont : compte vidé sur
+`TRANSFER`/`CASH_OUT`, montant au plafond PaySim de 10 000 000, transaction risquée entre 2 h et 6 h
+simulées, ou au moins cinq `TRANSFER`/`CASH_OUT` vers un même destinataire pendant la même heure.
+`isFraud` est utilisé uniquement pour calculer les résultats; `isFlaggedFraud` n'est utilisé par
+aucune approche. La combinaison déclenche une alerte si les règles **ou** le modèle signalent la
+transaction.
 
-Le job `big-data/batch/03_train_model.py` entraîne une régression logistique pondérée sur les steps
-1 à 500 et évalue sur les steps 501 à 743. Les variables sont dérivées des champs disponibles dans
-le flux Kafka ; `isFraud` sert uniquement de cible. Le seuil initial est 0,5.
+| Approche | TP | FN | FP | TN | Précision | Rappel | F1 | Exactitude |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Règles seules | 2 645 | 7 | 528 | 297 633 | 83,36 % | 99,74 % | 90,82 % | 99,8221 % |
+| Modèle seul | 2 644 | 8 | 2 | 298 159 | 99,92 % | 99,70 % | 99,81 % | 99,9967 % |
+| Règles + modèle (OU) | 2 651 | 1 | 530 | 297 631 | 83,34 % | 99,96 % | 90,90 % | 99,8235 % |
 
-| Période de test | Transactions | Fraudes | Précision | Rappel | F1 |
-|---|---:|---:|---:|---:|---:|
-| Steps 501–743 | 300 813 | 2 652 | 99,92 % | 99,70 % | 99,81 % |
+TP = fraudes correctement détectées, FN = fraudes manquées, FP = fausses alertes et TN = transactions
+normales correctement ignorées. Le modèle seul obtient la meilleure précision (2 fausses alertes).
+La combinaison réduit les fraudes manquées à une, au prix de 530 fausses alertes; elle privilégie
+donc le rappel. Les règles seules atteignent également un rappel élevé, mais génèrent 528 fausses
+alertes.
 
-| Matrice de confusion | Prédit fraude | Prédit normal |
-|---|---:|---:|
-| Fraude réelle | 2 644 | 8 |
-| Transaction normale | 2 | 298 159 |
+![Comparaison des métriques et matrices de confusion](big-data/results/evaluation/comparison.png)
 
-L'exactitude est de 99,997 %, mais elle est peu informative avec une classe aussi rare. Ces résultats
-très élevés doivent être interprétés avec prudence : PaySim est synthétique et le signal « montant égal
-au solde de l'émetteur » est presque propre aux fraudes dans ce jeu de données. Ils ne démontrent pas
-une performance équivalente sur des transactions bancaires réelles. La pondération des classes modifie
-la calibration des probabilités ; le seuil 0,5 est une base à ajuster lors de la validation du modèle.
+PaySim est un jeu synthétique. Le signal « montant égal au solde de l'émetteur » est presque propre
+aux fraudes dans ces données; ces résultats ne garantissent pas la même performance sur des opérations
+bancaires réelles. L'exactitude seule est peu informative avec une classe de fraude aussi rare.
 
-Les mesures des approches règles seules et règles + modèle seront ajoutées après l'évaluation prévue
-à l'étape 6. Les métriques détaillées sont enregistrées dans
-[`big-data/results/model/metrics.json`](big-data/results/model/metrics.json).
+Le calcul est reproductible avec [`04_evaluate_detection.py`](big-data/batch/04_evaluate_detection.py).
+Les matrices et métriques détaillées sont conservées dans
+[`metrics.json`](big-data/results/evaluation/metrics.json) et le rapport lisible dans
+[`report.md`](big-data/results/evaluation/report.md).
 
 ### 5.3 Démonstration temps réel
 
-_À compléter : alertes en direct dans MongoDB, latence mesurée._
+Lors d'un rejeu de démonstration de 5 000 transactions (steps 501 à 514), Spark a archivé les **5 000**
+transactions scorées dans HDFS et effectué **220 upserts d'alertes** dans MongoDB. Aucune rafale n'a
+atteint le seuil de cinq transactions vers un même destinataire dans une fenêtre d'une heure.
+
+La latence observée, calculée à partir de l'horodatage Kafka au moment de préparer l'upsert MongoDB,
+est d'environ **10,12 s en moyenne pondérée** et **17,19 s au maximum**. Cette mesure correspond à
+cet essai local et inclut le démarrage et le traitement par micro-lots; elle n'est pas une mesure de
+capacité en production. Le détail est conservé dans
+[`big-data/results/streaming/persistence_demo.json`](big-data/results/streaming/persistence_demo.json).
 
 ## 6. Entrepôt de données
 
-_À compléter : schéma en étoile, justification du grain (une ligne = une transaction), SCD type 2 sur la
-dimension compte, dimension compte à rôles (émetteur / destinataire). Dictionnaire de données dans
-`data-engineering/docs/`._
+Le grain de `fact_transaction` est **une ligne par transaction**, identifiée par `tx_id`. Ce grain
+permet d’agréger les montants et les résultats de détection sans compter plusieurs fois une transaction.
+Une transaction pouvant déclencher plusieurs règles, `bridge_transaction_rule` relie les règles aux
+faits sans dupliquer ceux-ci.
+
+La dimension `dim_account` suit les changements de risque en **SCD type 2** : chaque changement crée
+une version avec `valid_from`, `valid_to`, `is_current` et `version_number`. Les faits référencent la
+version qui était valable au moment de la transaction. Les dates de validité sont exprimées en temps
+simulé, comme `dim_time.event_time`, et non en heure réelle : on compare ainsi deux dates du même
+axe. Elles viennent de `account_risk.category_history`. Cette dimension joue deux rôles dans le fait :
+émetteur (`sender_account_sk`) et destinataire (`recipient_account_sk`). `dim_time` associe le step
+PaySim au jour et à l’heure simulés. Les types de transactions sont préchargés; les règles sont
+référencées par leur code dans `dim_detection_rule`.
+
+```mermaid
+erDiagram
+    DIM_TIME ||--o{ FACT_TRANSACTION : date
+    DIM_TRANSACTION_TYPE ||--o{ FACT_TRANSACTION : type
+    DIM_ACCOUNT ||--o{ FACT_TRANSACTION : emetteur
+    DIM_ACCOUNT ||--o{ FACT_TRANSACTION : destinataire
+    FACT_TRANSACTION ||--o{ BRIDGE_TRANSACTION_RULE : declenche
+    DIM_DETECTION_RULE ||--o{ BRIDGE_TRANSACTION_RULE : regle
+    DIM_TIME {
+        int time_key PK
+        datetime event_time
+        int simulation_day
+        tinyint hour_of_day
+    }
+    DIM_TRANSACTION_TYPE {
+        smallint transaction_type_key PK
+        varchar type_code
+    }
+    DIM_ACCOUNT {
+        bigint account_sk PK
+        varchar account_id
+        enum risk_category
+        datetime valid_from
+        datetime valid_to
+        boolean is_current
+        int version_number
+    }
+    FACT_TRANSACTION {
+        bigint tx_id PK
+        int time_key FK
+        smallint transaction_type_key FK
+        bigint sender_account_sk FK
+        bigint recipient_account_sk FK
+        decimal amount
+        boolean predicted_fraud
+        decimal fraud_score
+        boolean is_fraud
+    }
+    DIM_DETECTION_RULE {
+        smallint rule_key PK
+        varchar rule_code
+        varchar rule_name
+    }
+    BRIDGE_TRANSACTION_RULE {
+        bigint tx_id PK, FK
+        smallint rule_key PK, FK
+    }
+```
+
+Le script MySQL est [`data-engineering/sql/01_warehouse_schema.sql`](data-engineering/sql/01_warehouse_schema.sql).
+Le dictionnaire détaillant chaque colonne est dans
+[`data-engineering/docs/data_dictionary.md`](data-engineering/docs/data_dictionary.md).
 
 ## 7. Tableau de bord Power BI
 
@@ -285,7 +392,7 @@ _À compléter : captures. Rôles RLS : analyste, direction._
 ├── big-data/
 │   ├── producer/             # producteur Kafka (rejeu PaySim)
 │   ├── batch/                # exploration, conversion Parquet, entraînement MLlib
-│   ├── streaming/            # détection Spark Structured Streaming
+│   ├── streaming/            # détection, alertes MongoDB et archive HDFS
 │   └── results/              # métriques, captures d'écran
 └── data-engineering/
     ├── sql/                  # création de l'entrepôt MySQL (exécuté au 1er démarrage)

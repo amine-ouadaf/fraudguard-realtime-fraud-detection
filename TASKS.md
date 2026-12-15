@@ -17,9 +17,9 @@ Mettre à jour ce fichier à chaque tâche terminée, dans le même commit que l
 | 2 | Big Data : producteur Kafka | ✅ fait |
 | 3 | Big Data : modèle MLlib | ✅ fait |
 | 4 | Big Data : détection en streaming | ✅ fait |
-| 5 | Big Data : alertes MongoDB et archive HDFS | ⬜ à faire |
-| 6 | Big Data : évaluation et démonstration | ⬜ à faire |
-| 7 | Ingénierie : conception de l'entrepôt | ⬜ à faire (peut commencer maintenant) |
+| 5 | Big Data : alertes MongoDB et archive HDFS | ✅ fait |
+| 6 | Big Data : évaluation et démonstration | ✅ fait |
+| 7 | Ingénierie : conception de l'entrepôt | ✅ fait |
 | 8 | Ingénierie : alimentation Talend | ⬜ à faire |
 | 9 | Ingénierie : tableau de bord Power BI | ⬜ à faire |
 | 10 | Livrables finaux (README, vidéo, soutenance) | ⬜ à faire |
@@ -81,41 +81,42 @@ Placé avant le streaming, car le streaming applique ce modèle.
   - [x] transaction risquée la nuit (heures 2 à 5 simulées)
 - [x] Appliquer le modèle de l'étape 3 au flux et afficher un score de risque
 
-### 5. Sorties du streaming ⬜ (énoncé, étape 5)
+### 5. Sorties du streaming ✅ (énoncé, étape 5)
 
 **Dépend de :** 4.
 
-- [ ] Écrire les alertes dans MongoDB (collection `alerts` : tx_id, compte, règle(s), score, horodatages)
-- [ ] Archiver **toutes** les transactions avec leur score dans HDFS (`/fraudguard/archive/`, Parquet)
-- [ ] Définir et tenir à jour la catégorie de risque des comptes (normal, surveillé, bloqué) : elle
+- [x] Écrire les alertes dans MongoDB (collection `alerts` : tx_id, compte, règle(s), score, horodatages)
+- [x] Archiver **toutes** les transactions avec leur score dans HDFS (`/fraudguard/archive/`, Parquet)
+- [x] Définir et tenir à jour la catégorie de risque des comptes (normal, surveillé, bloqué) : elle
   alimente la dimension compte en SCD type 2 (voir 7)
-- [ ] Mesurer la latence : horodatage Kafka (envoi) → écriture de l'alerte
+- [x] Mesurer la latence : horodatage Kafka (envoi) → écriture de l'alerte
 
-### 6. Évaluation et démonstration ⬜ (résultats à présenter)
+### 6. Évaluation et démonstration ✅ (résultats à présenter)
 
 **Dépend de :** 3, 4 et 5.
 
-- [ ] Comparaison chiffrée de trois approches sur la période de test, avec précision, rappel et
-  matrice de confusion : règles seules, modèle seul, règles + modèle
-- [ ] Signaler honnêtement que le signal « compte vidé » est une propriété du simulateur PaySim
-- [ ] Démonstration : alertes qui apparaissent en direct dans MongoDB, avec la latence mesurée
-- [ ] Reporter les résultats dans le README (sections 5.2 et 5.3), avec des captures dans
-  `big-data/results/`
+- [x] Comparaison chiffrée des règles seules, du modèle seul et des règles + modèle sur les steps
+  501–743, avec précision, rappel et matrices de confusion dans `big-data/results/evaluation/`
+- [x] Signaler que le signal « compte vidé » est une propriété du simulateur PaySim
+- [x] Démonstration : alertes écrites en direct dans MongoDB, avec latence mesurée dans
+  `big-data/results/streaming/persistence_demo.json`
+- [x] Reporter les résultats dans le README (sections 5.2 et 5.3), avec les rapports et la
+  visualisation `big-data/results/evaluation/comparison.png`
 
 ## Partie 2 : Ingénierie des Données
 
-### 7. Conception de l'entrepôt ⬜ (énoncé, étape 1)
+### 7. Conception de l'entrepôt ✅ (énoncé, étape 1)
 
 Peut commencer dès maintenant, en parallèle de la partie 1.
 
-- [ ] Schéma en étoile, grain de la table de faits : **une ligne = une transaction** (clé naturelle `tx_id`)
-- [ ] **SCD type 2** sur la dimension compte : catégorie de risque (normal, surveillé, bloqué), avec
+- [x] Schéma en étoile, grain de la table de faits : **une ligne = une transaction** (clé naturelle `tx_id`)
+- [x] **SCD type 2** sur la dimension compte : catégorie de risque (normal, surveillé, bloqué), avec
   dates de début et de fin de validité et une version courante
-- [ ] **Dimension à rôles** : la dimension compte joue le rôle d'émetteur et de destinataire
-- [ ] Autres dimensions : temps (jour, heure simulée), type de transaction, règle de détection...
-- [ ] Script de création MySQL dans `data-engineering/sql/` (exécuté au premier démarrage du conteneur)
-- [ ] Dictionnaire de données (chaque table, chaque colonne) dans `data-engineering/docs/`
-- [ ] Justifier le grain et dessiner le schéma dans le README (section 6)
+- [x] **Dimension à rôles** : la dimension compte joue le rôle d'émetteur et de destinataire
+- [x] Autres dimensions : temps (jour, heure simulée), type de transaction, règle de détection
+- [x] Script de création MySQL dans `data-engineering/sql/` (monté pour l'initialisation du conteneur)
+- [x] Dictionnaire de données (chaque table, chaque colonne) dans `data-engineering/docs/`
+- [x] Justifier le grain et dessiner le schéma dans le README (section 6)
 
 ### 8. Alimentation avec Talend ⬜ (énoncé, étape 2)
 
