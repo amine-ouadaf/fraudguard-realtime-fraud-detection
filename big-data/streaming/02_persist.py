@@ -381,8 +381,10 @@ def persist_transaction_batch(batch, batch_id, spark):
             "predicted_fraud", "rules", "risk_category",
         ]
         archive_path = f"{ARCHIVE_PATH}/batch_id={int(batch_id):020d}"
-        if not hdfs_path_exists(spark, archive_path):
-            batch.select(*archive_columns).write.mode("errorifexists").parquet(archive_path)
+        # Spark écrit _SUCCESS en dernier : un dossier sans ce marqueur vient d'une écriture
+        # interrompue et doit être réécrit, sinon le lot manquerait dans l'archive.
+        if not hdfs_path_exists(spark, f"{archive_path}/_SUCCESS"):
+            batch.select(*archive_columns).write.mode("overwrite").parquet(archive_path)
 
         alerts = batch.filter(F.size("rules") > 0).select(
             "tx_id", "nameOrig", "nameDest", "type", "amount", "rules",
