@@ -20,7 +20,7 @@ Mettre à jour ce fichier à chaque tâche terminée, dans le même commit que l
 | 5 | Big Data : alertes MongoDB et archive HDFS | ✅ fait |
 | 6 | Big Data : évaluation et démonstration | ✅ fait |
 | 7 | Ingénierie : conception de l'entrepôt | ✅ fait |
-| 8 | Ingénierie : alimentation Talend | ⬜ à faire |
+| 8 | Ingénierie : alimentation Talend | ✅ fait |
 | 9 | Ingénierie : tableau de bord Power BI | ⬜ à faire |
 | 10 | Livrables finaux (README, vidéo, soutenance) | ⬜ à faire |
 
@@ -118,18 +118,23 @@ Peut commencer dès maintenant, en parallèle de la partie 1.
 - [x] Dictionnaire de données (chaque table, chaque colonne) dans `data-engineering/docs/`
 - [x] Justifier le grain et dessiner le schéma dans le README (section 6)
 
-### 8. Alimentation avec Talend ⬜ (énoncé, étape 2)
+### 8. Alimentation avec Talend ✅ (énoncé, étape 2)
 
 **Dépend de :** 5 et 7.
 
-- [ ] Ajouter `127.0.0.1 namenode datanode` dans le fichier hosts de Windows (accès HDFS)
-- [ ] Jobs Talend depuis MongoDB (alertes, catégories de risque) et depuis l'archive HDFS (transactions scorées)
-- [ ] Chargement **incrémental** : relancer les jobs ne crée aucun doublon (clé `tx_id`)
-- [ ] Gestion des **rejets** (lignes invalides écartées dans une table ou un fichier de rejets)
-- [ ] **Journal** d'exécution (date, nombre de lignes lues, chargées, rejetées)
-- [ ] Mise à jour SCD2 de la dimension compte (fermer l'ancienne version, ouvrir la nouvelle)
-- [ ] Exporter les jobs dans `data-engineering/talend/`
-- [ ] Résultat à montrer : l'historique SCD2 d'un compte passé de « normal » à « bloqué »
+- [x] Ajouter `127.0.0.1 namenode datanode` dans le fichier hosts de Windows (accès WebHDFS)
+- [x] Jobs Talend depuis MongoDB (`account_risk` : catégories de risque et leur historique) et depuis
+  l'archive HDFS (transactions scorées, règles déclenchées), dans `data-engineering/talend/FRAUDGUARD`
+- [x] Chargement **incrémental** : point de reprise (`etl_watermark`, plus grand `tx_id`) et
+  insertions `NOT EXISTS`. Un rejeu ne charge aucune ligne.
+- [x] Gestion des **rejets** : motif calculé dans les `tMap`, table `etl_reject`
+- [x] **Journal** d'exécution : table `etl_run_log` (début, fin, lues, chargées, rejetées, erreurs)
+- [x] Mise à jour SCD2 de la dimension compte (fermer l'ancienne version, ouvrir la nouvelle)
+- [x] Logique des jobs testée contre MySQL : 5000 transactions réelles chargées, 0 au rejeu, 0 rejet
+- [x] Jobs importés et exécutés dans Talend 8.0.1 : 440 comptes (880 versions SCD2) et 5000 transactions
+  chargés, 0 rejet ; `j99_master` relancé ensuite : 0 ligne chargée, aucun doublon
+- [x] Résultat à montrer : l'historique SCD2 d'un compte passé de « normal » à « bloqué »
+  (ex. `C1000484178` : normal jusqu'au 2026-01-21 23:00, puis bloqué)
 
 ### 9. Tableau de bord Power BI ⬜ (énoncé, étape 3)
 
