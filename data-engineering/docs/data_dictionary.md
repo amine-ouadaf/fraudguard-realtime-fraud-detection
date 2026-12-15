@@ -28,13 +28,15 @@ Grain : exactement une ligne par transaction, identifiée par `tx_id`. Les monta
 
 Une nouvelle ligne est créée à chaque changement de catégorie de risque. Les faits gardent la clé substitut de la version en vigueur au moment de l’événement. La même dimension est utilisée dans deux rôles : émetteur et destinataire.
 
+Les dates de validité sont en **temps simulé**, sur le même axe que les faits : `dim_time.event_time`. Elles proviennent de `account_risk.category_history` dans MongoDB, où le job de streaming note la catégorie et l’`event_time` de la transaction qui a provoqué chaque changement. Un fait de step `s` référence la version telle que `valid_from <= dim_time.event_time < valid_to` (ou `valid_to` NULL). La granularité est l’heure simulée : si un compte change deux fois dans la même heure, seule la dernière catégorie de l’heure donne une version.
+
 | Colonne | Type | Signification |
 |---|---|---|
 | `account_sk` | BIGINT UNSIGNED | Clé substitut de version (clé primaire). |
 | `account_id` | VARCHAR(64) | Identifiant naturel du compte PaySim. |
 | `risk_category` | ENUM normal/surveillé/bloqué | Catégorie de risque pendant la période de validité. |
-| `valid_from` | DATETIME(3) | Début inclus de validité de cette version. |
-| `valid_to` | DATETIME(3) NULL | Fin exclusive; NULL signifie que cette version est courante. |
+| `valid_from` | DATETIME | Heure simulée de début, incluse, de cette version. |
+| `valid_to` | DATETIME NULL | Heure simulée de fin, exclue; NULL signifie que cette version est courante. |
 | `is_current` | BOOLEAN | Indique la version courante du compte. |
 | `version_number` | INT UNSIGNED | Numéro croissant de version par compte. |
 | `current_account_id` | VARCHAR(64), générée | Copie `account_id` pour la version courante, NULL sinon; index unique pour garantir au plus une version courante par compte. |
@@ -46,6 +48,7 @@ Une ligne représente un step PaySim (une heure simulée). Le jour simulé comme
 | Colonne | Type | Signification |
 |---|---|---|
 | `time_key` | INT | Step PaySim; clé primaire et clé référencée par les faits. |
+| `event_time` | DATETIME | Début de l’heure simulée, `SIM_START + (step - 1)` heures, comme dans le flux Kafka; sert à choisir la version SCD2 du compte. |
 | `simulation_day` | INT | Jour simulé calculé depuis le step. |
 | `hour_of_day` | TINYINT UNSIGNED | Heure simulée dans la journée, de 0 à 23. |
 

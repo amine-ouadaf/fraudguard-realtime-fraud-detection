@@ -159,7 +159,9 @@ Toutes les transactions scorées sont archivées en Parquet sous
 `/fraudguard/archive/transactions/`, dans un sous-dossier par micro-lot afin qu'une reprise du même
 checkpoint n'ajoute pas une seconde copie du lot. Le statut courant est enregistré dans la collection
 MongoDB `account_risk` : absence de document = normal, `surveillé` = signal détecté, `bloqué` = compte
-émetteur vidé avec un score d'au moins 0,95. Un statut ne redescend pas automatiquement. Les latences
+émetteur vidé avec un score d'au moins 0,95. Un statut ne redescend pas automatiquement. Chaque
+changement est ajouté à `category_history` avec l'`event_time` simulé de la transaction qui l'a
+provoqué : c'est la source des versions SCD2 de l'entrepôt (section 6). Les latences
 moyenne et maximale sont affichées par micro-lot dans le terminal Spark.
 
 Pour une alerte de rafale, `score` correspond au score maximal des transactions de la fenêtre. Les
@@ -311,7 +313,9 @@ faits sans dupliquer ceux-ci.
 
 La dimension `dim_account` suit les changements de risque en **SCD type 2** : chaque changement crée
 une version avec `valid_from`, `valid_to`, `is_current` et `version_number`. Les faits référencent la
-version qui était valable au moment de la transaction. Cette dimension joue deux rôles dans le fait :
+version qui était valable au moment de la transaction. Les dates de validité sont exprimées en temps
+simulé, comme `dim_time.event_time`, et non en heure réelle : on compare ainsi deux dates du même
+axe. Elles viennent de `account_risk.category_history`. Cette dimension joue deux rôles dans le fait :
 émetteur (`sender_account_sk`) et destinataire (`recipient_account_sk`). `dim_time` associe le step
 PaySim au jour et à l’heure simulés. Les types de transactions sont préchargés; les règles sont
 référencées par leur code dans `dim_detection_rule`.
@@ -326,6 +330,7 @@ erDiagram
     DIM_DETECTION_RULE ||--o{ BRIDGE_TRANSACTION_RULE : regle
     DIM_TIME {
         int time_key PK
+        datetime event_time
         int simulation_day
         tinyint hour_of_day
     }

@@ -4,9 +4,11 @@ USE fraudguard_dw;
 
 CREATE TABLE IF NOT EXISTS dim_time (
     time_key       INT NOT NULL COMMENT 'Step PaySim, une unité représente une heure simulée',
+    event_time     DATETIME NOT NULL COMMENT 'Début de l’heure simulée : SIM_START + (step - 1) heures',
     simulation_day INT NOT NULL,
     hour_of_day    TINYINT UNSIGNED NOT NULL,
     PRIMARY KEY (time_key),
+    UNIQUE KEY uq_dim_time_event_time (event_time),
     CONSTRAINT chk_dim_time_hour CHECK (hour_of_day BETWEEN 0 AND 23)
 ) ENGINE=InnoDB;
 
@@ -22,8 +24,8 @@ CREATE TABLE IF NOT EXISTS dim_account (
     account_sk     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     account_id     VARCHAR(64) NOT NULL COMMENT 'Identifiant naturel PaySim nameOrig/nameDest',
     risk_category  ENUM('normal', 'surveillé', 'bloqué') NOT NULL DEFAULT 'normal',
-    valid_from     DATETIME(3) NOT NULL,
-    valid_to       DATETIME(3) NULL COMMENT 'NULL pour la version en cours',
+    valid_from     DATETIME NOT NULL COMMENT 'Heure simulée (event_time) du changement, même axe que dim_time',
+    valid_to       DATETIME NULL COMMENT 'Heure simulée de fin, exclue; NULL pour la version en cours',
     is_current     BOOLEAN NOT NULL DEFAULT TRUE,
     version_number INT UNSIGNED NOT NULL DEFAULT 1,
     current_account_id VARCHAR(64) GENERATED ALWAYS AS (CASE WHEN is_current THEN account_id ELSE NULL END) STORED,

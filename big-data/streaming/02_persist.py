@@ -147,13 +147,20 @@ def add_detection_fields(scored):
     )
 
 
-def risk_update(UpdateOne, account_id, level, reason, now_iso):
-    """Upsert risk state monotonically so later safe activity cannot downgrade it."""
+def risk_update(UpdateOne, account_id, level, reason, now_iso, event_time):
+    """Upsert risk state monotonically so later safe activity cannot downgrade it.
+
+    Each category change is appended to category_history with the simulated
+    event_time of the transaction that caused it: the warehouse builds the SCD2
+    versions of dim_account on this same time axis as the facts.
+    """
     if not account_id:
         return None
+    changed = {"$ne": ["$category", "$_previous_category"]}
     pipeline = [
         {
             "$set": {
+                "_previous_category": {"$ifNull": ["$category", "normal"]},
                 "account_id": account_id,
                 "risk_level": {"$max": [{"$ifNull": ["$risk_level", 0]}, int(level)]},
                 "first_seen": {"$ifNull": ["$first_seen", now_iso]},
@@ -179,6 +186,26 @@ def risk_update(UpdateOne, account_id, level, reason, now_iso):
                 }
             }
         },
+        {
+            "$set": {
+                "category_since": {
+                    "$cond": [changed, {"$literal": event_time}, "$category_since"]
+                },
+                "category_history": {
+                    "$cond": [
+                        changed,
+                        {
+                            "$concatArrays": [
+                                {"$ifNull": ["$category_history", []]},
+                                [{"category": "$category", "since": {"$literal": event_time}}],
+                            ]
+                        },
+                        "$category_history",
+                    ]
+                },
+            }
+        },
+        {"$unset": "_previous_category"},
     ]
     return UpdateOne({"account_id": account_id}, pipeline, upsert=True)
 
@@ -243,11 +270,13 @@ def write_alert_partition(json_rows):
             alert_ops.append(
                 UpdateOne({"_id": alert_doc["_id"]}, {"$set": alert_values}, upsert=True)
             )
+            event_time = row.get("event_time")
             sender_op = risk_update(
-                UpdateOne, row.get("nameOrig"), 2 if blocked else 1, "|".join(rules), now_iso
+                UpdateOne, row.get("nameOrig"), 2 if blocked else 1, "|".join(rules), now_iso,
+                event_time,
             )
             recipient_op = risk_update(
-                UpdateOne, row.get("nameDest"), 1, "recipient_of_alert", now_iso
+                UpdateOne, row.get("nameDest"), 1, "recipient_of_alert", now_iso, event_time
             )
             risk_ops.extend(op for op in (sender_op, recipient_op) if op is not None)
             written += 1
@@ -310,7 +339,9 @@ def write_burst_partition(json_rows):
             }
             alert_values = {key: value for key, value in alert_doc.items() if key != "_id"}
             alert_ops.append(UpdateOne({"_id": alert_id}, {"$set": alert_values}, upsert=True))
-            risk_op = risk_update(UpdateOne, destination, 1, "recipient_burst", now_iso)
+            risk_op = risk_update(
+                UpdateOne, destination, 1, "recipient_burst", now_iso, row.get("event_time")
+            )
             if risk_op is not None:
                 risk_ops.append(risk_op)
             written += 1
@@ -404,7 +435,8 @@ def persist_transaction_batch(batch, batch_id, spark):
 
 def persist_burst_batch(batch, batch_id):
     selected = batch.select(
-        "event_window", "nameDest", "transaction_count", "tx_ids", "kafka_timestamp", "score"
+        "event_window", "nameDest", "transaction_count", "tx_ids", "kafka_timestamp", "score",
+        "event_time",
     )
     results = selected.toJSON().mapPartitions(write_burst_partition).collect()
     burst_count, latency_sum, latency_max = summarize_partitions(results)
@@ -438,6 +470,8 @@ def start_burst_sink(detected):
             F.collect_set("tx_id").alias("tx_ids"),
             F.max("kafka_timestamp").alias("kafka_timestamp"),
             F.max("fraud_score").alias("score"),
+            # Heure simulée de la dernière transaction : moment où la rafale est constatée.
+            F.max("event_time").alias("event_time"),
         )
         .filter(F.col("transaction_count") >= BURST_THRESHOLD)
         .writeStream.queryName("fraudguard-persist-recipient-bursts")
