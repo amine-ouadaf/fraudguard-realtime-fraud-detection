@@ -256,8 +256,11 @@ c'est une propriété du simulateur, et il faudra le dire lors de la comparaison
 
 ### 5.2 Comparaison des approches de détection
 
-L'évaluation porte sur les steps 501 à 743 (300 813 transactions, dont 2 652 fraudes). Le modèle a
-été entraîné sur les steps 1 à 500. Le seuil du modèle est 0,5. Les règles sont : compte vidé sur
+L'évaluation porte sur les steps 501 à 743 (300 813 transactions, dont 2 652 fraudes). Le modèle,
+une régression logistique pondérée produite par `big-data/batch/03_train_model.py`, a été entraîné
+sur les steps 1 à 500 ; ses métriques détaillées sont dans
+[`big-data/results/model/metrics.json`](big-data/results/model/metrics.json). La pondération des
+classes modifie la calibration des probabilités : le seuil 0,5 est une base à ajuster. Les règles sont : compte vidé sur
 `TRANSFER`/`CASH_OUT`, montant au plafond PaySim de 10 000 000, transaction risquée entre 2 h et 6 h
 simulées, ou au moins cinq `TRANSFER`/`CASH_OUT` vers un même destinataire pendant la même heure.
 `isFraud` est utilisé uniquement pour calculer les résultats; `isFlaggedFraud` n'est utilisé par

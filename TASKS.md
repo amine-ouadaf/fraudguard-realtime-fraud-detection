@@ -73,7 +73,7 @@ Placé avant le streaming, car le streaming applique ce modèle.
 
 - [x] Job Spark Structured Streaming `big-data/streaming/01_detect.py` lisant `transactions`
 - [x] Fenêtre d'une heure et watermark de deux heures sur `event_time`
-- [x] Règles de détection appuyées sur l'exploration :
+- [x] Au moins trois règles de détection, appuyées sur l'exploration :
   - [x] compte entièrement vidé (montant = solde de l'émetteur, sur TRANSFER et CASH_OUT)
   - [x] rafale d'au moins cinq `TRANSFER`/`CASH_OUT` vers un même **compte destinataire** dans une fenêtre
     (un émetteur n'apparaît presque jamais deux fois dans PaySim)
