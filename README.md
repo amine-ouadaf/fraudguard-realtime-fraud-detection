@@ -190,10 +190,16 @@ docker compose down -v     # supprime aussi HDFS, MongoDB et MySQL
 | MySQL | `localhost:<MYSQL_PORT>` (3306 par défaut), base `fraudguard_dw` | Talend, Power BI |
 | HDFS RPC | `hdfs://localhost:9000` | Talend |
 
+### Alimentation de l'entrepôt avec Talend (Partie 2, étape 2)
+
+Les quatre jobs Talend (`j00_reference`, `j10_comptes_scd2`, `j20_transactions`, `j99_master`) sont
+dans `data-engineering/talend/FRAUDGUARD`. Le mode d'import, les paramètres et les vérifications sont
+décrits dans [data-engineering/talend/README.md](data-engineering/talend/README.md).
+
 ### Accès à HDFS depuis Talend (Windows)
 
 HDFS renvoie au client le nom d'hôte du datanode (`datanode`). Pour que Talend, lancé sous Windows, puisse
-lire les blocs, ajoutez cette ligne dans `C:\Windows\System32\drivers\etc\hosts` (en administrateur) :
+télécharger l'export par WebHDFS, ajoutez cette ligne dans `C:\Windows\System32\drivers\etc\hosts` (en administrateur) :
 
 ```
 127.0.0.1 namenode datanode
@@ -391,12 +397,12 @@ _À compléter : captures. Rôles RLS : analyste, direction._
 │   └── mongo/                # init-mongo.js
 ├── big-data/
 │   ├── producer/             # producteur Kafka (rejeu PaySim)
-│   ├── batch/                # exploration, conversion Parquet, entraînement MLlib
+│   ├── batch/                # exploration, conversion Parquet, entraînement MLlib, export pour Talend
 │   ├── streaming/            # détection, alertes MongoDB et archive HDFS
 │   └── results/              # métriques, captures d'écran
 └── data-engineering/
     ├── sql/                  # création de l'entrepôt MySQL (exécuté au 1er démarrage)
-    ├── talend/               # jobs Talend exportés
+    ├── talend/               # projet Talend (FRAUDGUARD/) et requêtes SQL des jobs (sql/)
     ├── powerbi/              # fichier .pbix
     └── docs/                 # dictionnaire de données
 ```
