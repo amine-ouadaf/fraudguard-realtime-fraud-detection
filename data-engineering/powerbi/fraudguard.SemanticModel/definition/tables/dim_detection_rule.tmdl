@@ -1,0 +1,56 @@
+table dim_detection_rule
+	lineageTag: 975ae644-9d43-4b34-a7ff-684a604cbd99
+
+	column rule_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 128a621b-4fcd-4268-88a3-a6c38e6c27fe
+		summarizeBy: none
+		sourceColumn: rule_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column rule_code
+		dataType: string
+		lineageTag: 8f17e3ed-ab48-41f3-a396-3d411404708f
+		summarizeBy: none
+		sourceColumn: rule_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column rule_name
+		dataType: string
+		lineageTag: 0438b9aa-df39-41f2-86fb-2362b8c51c5b
+		summarizeBy: none
+		sourceColumn: rule_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column description
+		dataType: string
+		lineageTag: 70ccfde7-0aa3-4ab6-b1c1-2bd32e3b05f9
+		summarizeBy: none
+		sourceColumn: description
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3496c261-98ec-4c70-9b11-60d1bcb7f4d4
+		summarizeBy: none
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'fraudguard_dw dim_detection_rule' = m
+		mode: import
+		source =
+				let
+				    Source = MySQL.Database("localhost:3307", "fraudguard_dw", [ReturnSingleDatabase=true]),
+				    fraudguard_dw_dim_detection_rule = Source{[Schema="fraudguard_dw",Item="dim_detection_rule"]}[Data]
+				in
+				    fraudguard_dw_dim_detection_rule
+
+	annotation PBI_ResultType = Table
+

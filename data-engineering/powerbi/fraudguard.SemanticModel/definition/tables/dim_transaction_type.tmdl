@@ -1,0 +1,39 @@
+table dim_transaction_type
+	lineageTag: b340b88d-b7ec-426b-9fcb-42310d11c86a
+
+	column transaction_type_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 808766f5-32a7-4628-898b-7f84203c2ef4
+		summarizeBy: none
+		sourceColumn: transaction_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column type_code
+		dataType: string
+		lineageTag: 036fa9bb-146e-4ec6-a17c-63dd9d784df4
+		summarizeBy: none
+		sourceColumn: type_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column description
+		dataType: string
+		lineageTag: 91040ab9-6156-43a6-8cee-0b0115943595
+		summarizeBy: none
+		sourceColumn: description
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'fraudguard_dw dim_transaction_type' = m
+		mode: import
+		source =
+				let
+				    Source = MySQL.Database("localhost:3307", "fraudguard_dw", [ReturnSingleDatabase=true]),
+				    fraudguard_dw_dim_transaction_type = Source{[Schema="fraudguard_dw",Item="dim_transaction_type"]}[Data]
+				in
+				    fraudguard_dw_dim_transaction_type
+
+	annotation PBI_ResultType = Table
+

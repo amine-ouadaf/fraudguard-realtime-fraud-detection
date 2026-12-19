@@ -1,0 +1,32 @@
+table bridge_transaction_rule
+	lineageTag: 0ec5dad9-de0f-4954-981d-6dad2af1b844
+
+	column tx_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 8cd477b5-09ad-4b96-9908-73b16c3a1995
+		summarizeBy: none
+		sourceColumn: tx_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column rule_key
+		dataType: int64
+		formatString: 0
+		lineageTag: e453d3a0-b303-4dc3-a448-f0120a3b6755
+		summarizeBy: none
+		sourceColumn: rule_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'fraudguard_dw bridge_transaction_rule' = m
+		mode: import
+		source =
+				let
+				    Source = MySQL.Database("localhost:3307", "fraudguard_dw", [ReturnSingleDatabase=true]),
+				    fraudguard_dw_bridge_transaction_rule = Source{[Schema="fraudguard_dw",Item="bridge_transaction_rule"]}[Data]
+				in
+				    fraudguard_dw_bridge_transaction_rule
+
+	annotation PBI_ResultType = Table
+
