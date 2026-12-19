@@ -1,0 +1,6 @@
+/// Direction : voit toutes les données, pour les indicateurs globaux.
+role direction
+	modelPermission: read
+
+	annotation PBI_Id = dcf9d59e409e40ef88c1dd01faffbc91
+

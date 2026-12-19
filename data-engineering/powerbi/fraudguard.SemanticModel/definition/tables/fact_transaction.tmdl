@@ -1,0 +1,230 @@
+table fact_transaction
+	lineageTag: 2f0a21e4-0ecd-485f-b1e4-fe47324422a4
+
+	/// Nombre de transactions.
+	measure Transactions = COUNTROWS(fact_transaction)
+		formatString: #,##0
+		displayFolder: Volumes
+		lineageTag: 2ec5efa8-cc86-4592-9ab8-2cdfda0b38fe
+
+	/// Somme des montants.
+	measure 'Montant total' = SUM(fact_transaction[amount])
+		formatString: #,##0
+		displayFolder: Volumes
+		lineageTag: 87fa960b-429e-40c0-94a6-33c3caba41ba
+
+	/// Transactions signalées comme frauduleuses par la détection (predicted_fraud).
+	measure Alertes = CALCULATE(COUNTROWS(fact_transaction), fact_transaction[predicted_fraud] = TRUE())
+		formatString: #,##0
+		displayFolder: Détection
+		lineageTag: 3e87e819-189b-4600-b01f-80a6dab3b412
+
+	/// Montant des transactions signalées par la détection, donc bloquées.
+	measure 'Montant bloqué' = CALCULATE(SUM(fact_transaction[amount]), fact_transaction[predicted_fraud] = TRUE())
+		formatString: #,##0
+		displayFolder: Détection
+		lineageTag: b22c4ee0-f164-475d-a679-4423014ce580
+
+	/// Nombre de règles déclenchées ; à croiser avec dim_detection_rule pour les alertes par règle.
+	measure 'Déclenchements de règles' = COUNTROWS(bridge_transaction_rule)
+		formatString: #,##0
+		displayFolder: Détection
+		lineageTag: fef61bb4-f966-4031-b8b9-b8d1346a9a1b
+
+	/// Alertes sur des transactions non frauduleuses (isFraud sert uniquement à évaluer).
+	measure 'Fausses alertes' = CALCULATE(COUNTROWS(fact_transaction), fact_transaction[predicted_fraud] = TRUE(), fact_transaction[is_fraud] = FALSE()) + 0
+		formatString: #,##0
+		displayFolder: Détection
+		lineageTag: 0fd3678a-3de2-4240-b65f-7f9904419aad
+
+	/// Part des alertes qui ne sont pas des fraudes.
+	measure 'Taux de fausses alertes' = DIVIDE([Fausses alertes], [Alertes])
+		formatString: 0.00%
+		displayFolder: Détection
+		lineageTag: 2c7ab508-c401-460c-8d68-a976f9b8c573
+
+	/// Transactions réellement frauduleuses (isFraud), pour l'évaluation.
+	measure Fraudes = CALCULATE(COUNTROWS(fact_transaction), fact_transaction[is_fraud] = TRUE())
+		formatString: #,##0
+		displayFolder: Évaluation
+		lineageTag: cd528624-00a3-4fc8-bbf1-0e4d5e448bf9
+
+	/// Part des transactions frauduleuses.
+	measure 'Taux de fraude' = DIVIDE([Fraudes], [Transactions])
+		formatString: 0.00%
+		displayFolder: Évaluation
+		lineageTag: d218c7f2-6ea2-4b6f-9318-b22aff834a64
+
+	/// Fraudes signalées par la détection.
+	measure 'Fraudes détectées' = CALCULATE(COUNTROWS(fact_transaction), fact_transaction[predicted_fraud] = TRUE(), fact_transaction[is_fraud] = TRUE())
+		formatString: #,##0
+		displayFolder: Évaluation
+		lineageTag: ffb57f0e-1e96-45d8-b438-cd3e18d982d5
+
+	/// Part des fraudes signalées par la détection (rappel).
+	measure 'Taux de détection' = DIVIDE([Fraudes détectées], [Fraudes])
+		formatString: 0.00%
+		displayFolder: Évaluation
+		lineageTag: fbfb6cce-7280-412d-a1ea-44b104451974
+
+	/// Comptes distincts, catégorie de risque courante (version SCD2 courante).
+	measure Comptes = CALCULATE(DISTINCTCOUNT(dim_account[account_id]), dim_account[is_current] = TRUE())
+		formatString: #,##0
+		displayFolder: Comptes
+		lineageTag: db09aca2-0597-4d2b-87e7-bf32fcb2f56a
+
+	/// Montant d'une transaction signalée ; vide pour les autres, ce qui filtre la table des alertes.
+	measure 'Montant signalé' = CALCULATE(SUM(fact_transaction[amount]), fact_transaction[predicted_fraud] = TRUE())
+		formatString: #,##0.00
+		displayFolder: Détection
+		lineageTag: 8ec7f85c-b7d2-4884-82da-4781e310a504
+
+	/// Score du modèle pour une transaction signalée ; vide pour les autres.
+	measure 'Score de fraude' = CALCULATE(MAX(fact_transaction[fraud_score]), fact_transaction[predicted_fraud] = TRUE())
+		formatString: 0.0000
+		displayFolder: Détection
+		lineageTag: 7dd33f1e-7751-4eb5-8a50-e93ac0489e80
+
+	column tx_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 08a6bb49-1cd6-4389-ba88-4d7d17e0b245
+		summarizeBy: none
+		sourceColumn: tx_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column time_key
+		dataType: int64
+		formatString: 0
+		lineageTag: b5d5dba9-6ec2-48f4-8abe-f05654863b8f
+		summarizeBy: none
+		sourceColumn: time_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column transaction_type_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 00870843-0aa7-49dd-bb94-d3364ecff5ef
+		summarizeBy: none
+		sourceColumn: transaction_type_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column sender_account_sk
+		dataType: int64
+		formatString: 0
+		lineageTag: 555f3368-b48c-45b2-9414-ae4e699afb92
+		summarizeBy: sum
+		sourceColumn: sender_account_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column recipient_account_sk
+		dataType: int64
+		formatString: 0
+		lineageTag: b219f8f2-fe2e-4729-877b-f95974700f38
+		summarizeBy: none
+		sourceColumn: recipient_account_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount
+		dataType: double
+		lineageTag: 23a5408c-952e-4d15-8be1-d3bdfab05205
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column sender_balance_before
+		dataType: double
+		lineageTag: 7a38ed4f-56f2-417e-b334-015e5f62bafd
+		summarizeBy: sum
+		sourceColumn: sender_balance_before
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column sender_balance_after
+		dataType: double
+		lineageTag: 65a7b4b9-0cb0-4ccf-a17b-70b4fe9ad09d
+		summarizeBy: sum
+		sourceColumn: sender_balance_after
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column recipient_balance_before
+		dataType: double
+		lineageTag: ed73d599-9d7a-42f8-94ce-4e72100ca9fa
+		summarizeBy: sum
+		sourceColumn: recipient_balance_before
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column recipient_balance_after
+		dataType: double
+		lineageTag: 0a046f10-53c9-4d2f-841c-0d7057af24c3
+		summarizeBy: sum
+		sourceColumn: recipient_balance_after
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column predicted_fraud
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e33995cb-040a-48cd-97a1-cb26792e7366
+		summarizeBy: none
+		sourceColumn: predicted_fraud
+
+		annotation SummarizationSetBy = Automatic
+
+	column fraud_score
+		dataType: double
+		lineageTag: 1ddb82dc-090e-4991-b866-006f8ee20787
+		summarizeBy: sum
+		sourceColumn: fraud_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column is_fraud
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 566c578c-092d-449c-b8d2-9a70bff1eb4f
+		summarizeBy: none
+		sourceColumn: is_fraud
+
+		annotation SummarizationSetBy = Automatic
+
+	column detected_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a8d4f56a-8e06-4a86-865e-201f496ca149
+		summarizeBy: none
+		sourceColumn: detected_at
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'fraudguard_dw fact_transaction' = m
+		mode: import
+		source =
+				let
+				    Source = MySQL.Database("localhost:3307", "fraudguard_dw", [ReturnSingleDatabase=true]),
+				    fraudguard_dw_fact_transaction = Source{[Schema="fraudguard_dw",Item="fact_transaction"]}[Data]
+				in
+				    fraudguard_dw_fact_transaction
+
+	annotation PBI_ResultType = Table
+

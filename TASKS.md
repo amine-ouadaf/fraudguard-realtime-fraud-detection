@@ -136,20 +136,21 @@ Peut commencer dès maintenant, en parallèle de la partie 1.
 - [x] Résultat à montrer : l'historique SCD2 d'un compte passé de « normal » à « bloqué »
   (ex. `C1000484178` : normal jusqu'au 2026-01-21 23:00, puis bloqué)
 
-### 9. Tableau de bord Power BI ⬜ (énoncé, étape 3)
+### 9. Tableau de bord Power BI ✅ (énoncé, étape 3)
 
 **Dépend de :** 8.
 
-- [ ] Connexion à MySQL (`localhost:<MYSQL_PORT>`, base `fraudguard_dw`)
-- [ ] Indicateurs attendus :
-  - [ ] montant bloqué
-  - [ ] nombre de fraudes et taux de fraude
-  - [ ] fraudes par type de transaction
-  - [ ] alertes par règle
-  - [ ] taux de fausses alertes
-  - [ ] répartition des comptes par catégorie de risque
-- [ ] Sécurité au niveau des lignes (RLS) avec deux rôles : **analyste** et **direction**
-- [ ] Fichier `.pbix` dans `data-engineering/powerbi/` et captures dans le README (section 7)
+- [x] Connexion à MySQL (`localhost:<MYSQL_PORT>`, base `fraudguard_dw`), mode Import
+- [x] Indicateurs attendus, vérifiés contre MySQL :
+  - [x] montant bloqué (273 408 681,52)
+  - [x] nombre de fraudes et taux de fraude (148, 2,96 %)
+  - [x] fraudes par type de transaction (74 CASH_OUT, 74 TRANSFER)
+  - [x] alertes par règle (415 déclenchements pour 148 alertes)
+  - [x] taux de fausses alertes (0 %)
+  - [x] répartition des comptes par catégorie de risque (138 bloqués, 302 surveillés, 9 556 normaux)
+- [x] Sécurité au niveau des lignes (RLS) avec deux rôles : **analyste** (comptes surveillés et
+  bloqués) et **direction** (tout), testés par impersonation
+- [x] Fichier `.pbix` et projet `.pbip` dans `data-engineering/powerbi/`, captures dans le README (section 7)
 
 ## 10. Livrables finaux ⬜
 

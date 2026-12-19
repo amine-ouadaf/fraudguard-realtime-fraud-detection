@@ -1,0 +1,83 @@
+table dim_account
+	lineageTag: 7dbbc39e-fe51-4d74-949a-23daa10fd0a3
+
+	column account_sk
+		dataType: int64
+		formatString: 0
+		lineageTag: e175231d-2d60-4027-8eda-c6d66bb680d1
+		summarizeBy: none
+		sourceColumn: account_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_id
+		dataType: string
+		lineageTag: f3281de2-5c03-4a38-8ec2-e06789cfba81
+		summarizeBy: none
+		sourceColumn: account_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_category
+		dataType: string
+		lineageTag: cdfb9044-4e9b-47fa-a34c-f6849e46f8c0
+		summarizeBy: none
+		sourceColumn: risk_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: ebbf77d8-e3b9-472b-9135-89e3eb0b84f2
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_to
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 1b94b745-f03e-468a-b5a8-e07301b53131
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_current
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2dcec1d6-332c-4c4a-b53b-6ced2215297a
+		summarizeBy: none
+		sourceColumn: is_current
+
+		annotation SummarizationSetBy = Automatic
+
+	column version_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 29ed60f4-8302-484c-b0a1-cbf915aac05e
+		summarizeBy: sum
+		sourceColumn: version_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_account_id
+		dataType: string
+		lineageTag: 5b3c336c-d0b4-4d0f-937b-3c0e9c087039
+		summarizeBy: none
+		sourceColumn: current_account_id
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'fraudguard_dw dim_account' = m
+		mode: import
+		source =
+				let
+				    Source = MySQL.Database("localhost:3307", "fraudguard_dw", [ReturnSingleDatabase=true]),
+				    fraudguard_dw_dim_account = Source{[Schema="fraudguard_dw",Item="dim_account"]}[Data]
+				in
+				    fraudguard_dw_dim_account
+
+	annotation PBI_ResultType = Table
+

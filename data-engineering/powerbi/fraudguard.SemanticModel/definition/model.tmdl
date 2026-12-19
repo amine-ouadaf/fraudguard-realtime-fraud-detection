@@ -1,0 +1,26 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["fraudguard_dw fact_transaction","fraudguard_dw dim_account","fraudguard_dw dim_time","fraudguard_dw dim_transaction_type","fraudguard_dw dim_detection_rule","fraudguard_dw bridge_transaction_rule"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table fact_transaction
+ref table dim_account
+ref table dim_time
+ref table dim_transaction_type
+ref table dim_detection_rule
+ref table bridge_transaction_rule
+
+ref role direction
+ref role analyste
+
+ref cultureInfo fr-FR
+

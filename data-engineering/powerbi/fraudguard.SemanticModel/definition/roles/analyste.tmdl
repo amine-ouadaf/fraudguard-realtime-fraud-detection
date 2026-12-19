@@ -1,0 +1,8 @@
+/// Analyste : voit seulement les comptes surveillés ou bloqués et leurs transactions (file de travail).
+role analyste
+	modelPermission: read
+
+	tablePermission dim_account = dim_account[risk_category] IN { "surveillé", "bloqué" }
+
+	annotation PBI_Id = 40b00cb2230646f090a2757eeff5cb31
+

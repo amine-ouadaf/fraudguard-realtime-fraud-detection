@@ -1,0 +1,50 @@
+table dim_time
+	lineageTag: 4cdf2056-09c4-4a10-9a84-3c09e0ed7c8a
+
+	column time_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 1455991e-e78e-4877-b731-0f46dbb92e8c
+		summarizeBy: none
+		sourceColumn: time_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column event_time
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: f9d975bf-2966-4d8b-b564-d6845ab88261
+		summarizeBy: none
+		sourceColumn: event_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column simulation_day
+		dataType: int64
+		formatString: 0
+		lineageTag: 1da3fd8e-fce7-48db-b1c2-620870c9ab8c
+		summarizeBy: sum
+		sourceColumn: simulation_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_of_day
+		dataType: int64
+		formatString: 0
+		lineageTag: a4673277-65b1-4381-9aa6-e934fd30fd3c
+		summarizeBy: sum
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'fraudguard_dw dim_time' = m
+		mode: import
+		source =
+				let
+				    Source = MySQL.Database("localhost:3307", "fraudguard_dw", [ReturnSingleDatabase=true]),
+				    fraudguard_dw_dim_time = Source{[Schema="fraudguard_dw",Item="dim_time"]}[Data]
+				in
+				    fraudguard_dw_dim_time
+
+	annotation PBI_ResultType = Table
+
