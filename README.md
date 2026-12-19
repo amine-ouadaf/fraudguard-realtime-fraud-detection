@@ -381,7 +381,66 @@ Le dictionnaire détaillant chaque colonne est dans
 
 ## 7. Tableau de bord Power BI
 
-_À compléter : captures. Rôles RLS : analyste, direction._
+Le rapport est livré sous deux formes dans [`data-engineering/powerbi/`](data-engineering/powerbi/) :
+`fraudguard.pbix`, le fichier à ouvrir, et le projet `fraudguard.pbip` (dossiers `.Report` et
+`.SemanticModel` en JSON et TMDL), qui rend chaque modification lisible dans Git.
+
+Power BI Desktop lit l'entrepôt MySQL `localhost:3307`, base `fraudguard_dw`, en mode **Import** ;
+le pilote [MySQL Connector/NET](https://dev.mysql.com/downloads/connector/net/) est requis. Le mot de
+passe n'est pas enregistré dans le fichier : Power BI le demande au premier **Actualiser**. Le tableau
+de bord est la couche décisionnelle : la détection elle-même se fait en temps réel dans Spark, et
+l'entrepôt est alimenté par lots par Talend. Après un nouveau rejeu et un `j99_master`, il suffit
+d'actualiser le rapport.
+
+Les chiffres ci-dessous portent sur les 5 000 transactions rejouées depuis le step 501
+(`MAX_MESSAGES=5000`). Sur ce petit échantillon, le modèle ne commet aucune erreur ; sur toute la
+période de test, il manque 8 fraudes et produit 2 fausses alertes (section 5.2).
+
+### Modèle et mesures
+
+Les relations suivent le schéma en étoile de la section 6. `dim_account` est reliée au fait par
+l'émetteur (relation active) ; la relation destinataire existe mais reste inactive.
+
+| Mesure | Définition | Valeur |
+|---|---|---:|
+| Transactions | nombre de lignes de `fact_transaction` | 5 000 |
+| Alertes du modèle | transactions avec `predicted_fraud` vrai | 148 |
+| Montant bloqué | somme des montants des transactions signalées par la détection | 273 408 681,52 |
+| Fraudes réelles (PaySim) | transactions avec `is_fraud` vrai, utilisé seulement pour évaluer | 148 |
+| Taux de fraude | fraudes ÷ transactions | 2,96 % |
+| Fausses alertes | alertes dont `is_fraud` est faux | 0 |
+| Taux de fausses alertes | fausses alertes ÷ alertes | 0,00 % |
+| Déclenchements de règles | lignes de `bridge_transaction_rule` ; une alerte peut en compter plusieurs | 415 |
+| Comptes | comptes distincts dans leur version courante (SCD2) | 9 996 |
+
+L'alerte est décidée par le score du modèle. Les règles ne l'expliquent qu'après coup : 148 alertes ont
+produit 415 déclenchements (score 148, compte émetteur vidé 145, heure risquée 116, montant au
+plafond 6).
+
+### Pages
+
+**Vue d'ensemble** : indicateurs clés, fraudes et alertes par type de transaction, déclenchements par
+règle, comptes par catégorie de risque (138 bloqués, 302 surveillés, 9 556 normaux) et alertes par
+heure simulée. Les heures de 9 h à 19 h sont vides car le rejeu de 5 000 transactions ne couvre que la
+nuit du 21 au 22 janvier simulé.
+
+![Vue d'ensemble](data-engineering/powerbi/captures/vue_ensemble.png)
+
+**Alertes** : file de travail des analystes, triée par score décroissant, filtrable par catégorie de
+risque de l'émetteur et par type de transaction.
+
+![File de travail des analystes](data-engineering/powerbi/captures/alertes.png)
+
+### Sécurité au niveau des lignes (RLS)
+
+| Rôle | Filtre | Ce que voit le rôle |
+|---|---|---|
+| `direction` | aucun | tout : 5 000 transactions, 9 996 comptes |
+| `analyste` | `dim_account[risk_category] IN { "surveillé", "bloqué" }` | 440 comptes à risque et leurs 220 transactions émises, dont les 148 alertes |
+
+Le filtre porte sur `dim_account` et se propage au fait par la relation émetteur. Pour le tester dans
+Power BI Desktop : **Modélisation > Afficher comme > analyste**. Après publication, chaque rôle est
+associé à un groupe d'utilisateurs dans le service Power BI.
 
 ## Structure du dépôt
 
@@ -403,6 +462,6 @@ _À compléter : captures. Rôles RLS : analyste, direction._
 └── data-engineering/
     ├── sql/                  # création de l'entrepôt MySQL (exécuté au 1er démarrage)
     ├── talend/               # projet Talend (FRAUDGUARD/) et requêtes SQL des jobs (sql/)
-    ├── powerbi/              # fichier .pbix
+    ├── powerbi/              # rapport .pbix, projet .pbip et captures
     └── docs/                 # dictionnaire de données
 ```
