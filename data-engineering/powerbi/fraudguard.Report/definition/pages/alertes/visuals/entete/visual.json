@@ -1,0 +1,49 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "entete",
+  "position": {
+    "x": 20,
+    "y": 6,
+    "z": 0,
+    "height": 72,
+    "width": 940,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "File de travail des analystes",
+                    "textStyle": {
+                      "fontSize": "18pt",
+                      "color": "#1F2A3D",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Transactions signalées par la détection · le rôle RLS « analyste » ne voit que les comptes à risque",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "color": "#5B6B82"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
