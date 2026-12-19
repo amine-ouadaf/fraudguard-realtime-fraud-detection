@@ -1,0 +1,35 @@
+relationship b8c43258-c153-4879-8d04-aff52979ef8d
+	fromColumn: bridge_transaction_rule.tx_id
+	toColumn: fact_transaction.tx_id
+
+	annotation PBI_IsFromSource = FS
+
+relationship c5fb7840-9682-440a-a55f-b6045fd5b8e0
+	isActive: false
+	fromColumn: fact_transaction.recipient_account_sk
+	toColumn: dim_account.account_sk
+
+	annotation PBI_IsFromSource = FS
+
+relationship 1c97db4a-a4c8-4e92-bda0-83a000f6e6ec
+	fromColumn: fact_transaction.time_key
+	toColumn: dim_time.time_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship ac2b0701-041c-45be-9e9b-33dc37d83815
+	fromColumn: fact_transaction.transaction_type_key
+	toColumn: dim_transaction_type.transaction_type_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 5b951bc9-ec1b-40ab-90d6-16b6e44366ef
+	fromColumn: bridge_transaction_rule.rule_key
+	toColumn: dim_detection_rule.rule_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship fact_emetteur
+	fromColumn: fact_transaction.sender_account_sk
+	toColumn: dim_account.account_sk
+

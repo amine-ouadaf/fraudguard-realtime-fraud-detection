@@ -24,6 +24,9 @@ checkpoint*/
 
 # Power BI : le .pbix est un livrable, on garde. Fichiers temporaires exclus.
 ~$*
+# Projet .pbip : cache de données (cache.abf) et réglages locaux de Power BI Desktop.
+**/*.Report/.pbi/
+**/*.SemanticModel/.pbi/
 
 # IDE / OS
 .vscode/
